@@ -4,608 +4,1164 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>Mkombozi Medical Laboratory Management System</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css" />
+  <title>Mkombozi Medical Laboratory — LIMS</title>
+  <style>
+    :root {
+      --navy: #0A2540;
+      --navy-light: #163A5F;
+      --teal: #0D9488;
+      --teal-dark: #0F766E;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --muted: #64748B;
+      --danger: #DC2626;
+      --warning: #D97706;
+      --success: #059669;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; background: linear-gradient(135deg, var(--navy) 0%, #0F3460 100%); }
+    .auth-card { background: #fff; width: 100%; max-width: 440px; border-radius: 14px; padding: 1.8rem; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .brand-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.2rem; }
+    .brand-head h1 { font-size: 1.15rem; color: var(--navy); line-height: 1.2; }
+    .brand-head p { font-size: 0.8rem; color: var(--teal); font-weight: 600; }
+
+    /* Layout */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 250px; background: var(--navy); color: #fff; display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-top { padding: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; }
+    .nav-list { padding: 0.75rem; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
+    .nav-btn { background: transparent; border: none; color: #CBD5E1; padding: 0.65rem 0.85rem; border-radius: 8px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 0.65rem; font-size: 0.9rem; font-weight: 500; }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--teal); color: #fff; font-weight: 600; }
+    .sidebar-foot { padding: 1rem; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.82rem; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: #fff; border-bottom: 1px solid var(--border); padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .topbar h2 { font-size: 1.15rem; color: var(--navy); }
+    .content { padding: 1.25rem; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+    /* Cards, Grids, Forms */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; margin-bottom: 1rem; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--teal); border-radius: 10px; padding: 1rem; }
+    .kpi.navy { border-left-color: var(--navy); }
+    .kpi.warn { border-left-color: var(--warning); }
+    .kpi.danger { border-left-color: var(--danger); }
+    .kpi-title { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--navy); margin: 0.25rem 0; }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.9rem; }
+    .fg { margin-bottom: 0.85rem; }
+    .fg label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--navy); }
+    input, select, textarea { width: 100%; padding: 0.58rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal); }
+
+    /* Buttons & Badges */
+    .btn { padding: 0.55rem 0.95rem; border-radius: 8px; border: 1px solid transparent; font-size: 0.86rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+    .btn-block { width: 100%; }
+    .btn-row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+
+    .pill { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill-ok { background: #DCFCE7; color: #166534; }
+    .pill-warn { background: #FEF3C7; color: #92400E; }
+    .pill-bad { background: #FEE2E2; color: #991B1B; }
+    .pill-navy { background: #E0E7FF; color: #1E3A8A; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th { background: #F8FAFC; color: var(--navy); text-align: left; padding: 0.65rem 0.75rem; border-bottom: 2px solid var(--border); font-weight: 700; }
+    td { padding: 0.65rem 0.75rem; border-bottom: 1px solid #E2E8F0; vertical-align: middle; }
+
+    /* Modal & Toast */
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 100; }
+    .modal-box { background: #fff; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; border-radius: 12px; padding: 1.35rem; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    .toast-box { position: fixed; bottom: 1rem; right: 1rem; z-index: 200; display: flex; flex-direction: column; gap: 0.5rem; }
+    .toast { background: var(--navy); color: #fff; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.86rem; box-shadow: 0 10px 20px rgba(0,0,0,0.2); border-left: 4px solid var(--teal); }
+    .toast.err { border-left-color: var(--danger); background: #7F1D1D; }
+
+    .check-box { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem; border: 1px solid #E2E8F0; border-radius: 6px; margin-bottom: 0.4rem; cursor: pointer; }
+    .check-box input { width: auto; }
+
+    @media (max-width: 820px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 90; transform: translateX(-100%); transition: 0.2s; }
+      .sidebar.open { transform: translateX(0); }
+    }
+
+    /* Clean Print Styles (58mm, 80mm Thermal & A4 PDF) */
+    #printSheet { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printSheet, #printSheet * { visibility: visible; }
+      #printSheet { display: block !important; position: absolute; left: 0; top: 0; color: #000; background: #fff; }
+      body.print-58mm #printSheet { width: 54mm; font-size: 11px; line-height: 1.3; padding: 2mm; }
+      body.print-80mm #printSheet { width: 74mm; font-size: 12px; line-height: 1.35; padding: 3mm; }
+      body.print-a4 #printSheet { width: 100%; max-width: 190mm; padding: 10mm; font-size: 13px; }
+      @page { margin: 0; }
+    }
+  </style>
 </head>
 <body>
-  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <div id="globalLoader" class="loader-overlay hidden">
-    <div class="spinner"></div>
-    <p id="loaderMessage">Synchronizing laboratory data...</p>
+  <!-- AUTHENTICATION / SETUP SCREEN -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-head">
+        <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+          <rect width="64" height="64" rx="14" fill="#0A2540"/>
+          <rect x="14" y="50" width="36" height="5" rx="2.5" fill="#fff"/>
+          <path d="M39 45C46 41 48 32 43 25L38 28" stroke="#0D9488" stroke-width="5" stroke-linecap="round"/>
+          <rect x="24" y="12" width="8" height="20" rx="2" transform="rotate(-24 24 12)" fill="#fff"/>
+          <line x1="18" y1="37" x2="36" y2="37" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h1 id="authTitle">MKOMBOZI MEDICAL LABORATORY</h1>
+          <p id="connBadge">● Ready</p>
+        </div>
+      </div>
+
+      <!-- One-Step Google Apps Script Link -->
+      <div id="setupPanel">
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.85rem;">
+          Connect your Google Apps Script Web App URL (<code>.../exec</code>) to sync with Google Sheets and send NextSMS results.
+        </p>
+        <div class="fg">
+          <label>Google Apps Script Web App URL</label>
+          <input type="url" id="setupUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-teal" style="flex:1;" onclick="LIMS.connectSheet()">Connect & Sync</button>
+          <button class="btn btn-outline" onclick="LIMS.startOfflineDemo()">Offline Mode</button>
+        </div>
+      </div>
+
+      <!-- Staff Login -->
+      <form id="loginPanel" class="hidden" onsubmit="LIMS.handleLogin(event)">
+        <div class="fg">
+          <label>Role</label>
+          <select id="loginRole">
+            <option value="Super Admin">Super Admin</option>
+            <option value="Owner">Owner</option>
+            <option value="Laboratory Technician">Laboratory Technician</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Username</label>
+          <input type="text" id="loginUser" value="admin" required />
+        </div>
+        <div class="fg">
+          <label>Password</label>
+          <input type="password" id="loginPass" value="admin123" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        <div style="margin-top:0.75rem;text-align:center;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="LIMS.showSetup()">Change Google Sheet URL</button>
+        </div>
+      </form>
+    </div>
   </div>
 
-  <!-- ==================== 1 & 2. AUTH & FIRST-TIME URL SETUP ==================== -->
-  <section id="authScreen" class="auth-screen">
-    <div class="auth-card">
-      <div class="auth-brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="54" width="40" height="5" rx="2.5" fill="#CCFBF1"/>
-            <path d="M22 54V48H42V54" stroke="#CCFBF1" stroke-width="3.5" stroke-linecap="round"/>
-            <path d="M40 48C47 44 49 34 44 27L39 30" stroke="#0D9488" stroke-width="4.5" stroke-linecap="round"/>
-            <rect x="24" y="10" width="9" height="22" rx="2" transform="rotate(-24 24 10)" fill="#FFFFFF"/>
-            <rect x="21" y="6" width="11" height="4" rx="1.5" transform="rotate(-24 21 6)" fill="#0D9488"/>
-            <line x1="17" y1="39" x2="36" y2="39" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="43" cy="28" r="3.5" fill="#FFFFFF"/>
-          </svg>
-        </div>
-        <div>
-          <h1 id="authLabName">MKOMBOZI MEDICAL LAB</h1>
-          <p class="subtitle">Laboratory Information & Management System</p>
-        </div>
-      </div>
-
-      <!-- Module 2: First-time Google Sheets Web App URL Configuration -->
-      <div id="initialSetupBox" class="setup-box hidden">
-        <div class="setup-badge">Initial Device Configuration</div>
-        <h2>Connect Cloud Database</h2>
-        <p class="muted-text">
-          Enter your Google Apps Script Web App URL once to link this device.
-          Once verified and synchronized, this configuration step will permanently disappear.
-        </p>
-        <form id="setupForm">
-          <div class="form-group">
-            <label for="webAppUrlInput">Google Sheets Web App URL *</label>
-            <input
-              type="url"
-              id="webAppUrlInput"
-              placeholder="https://script.google.com/macros/s/.../exec"
-              required
-            />
-          </div>
-          <div class="form-group">
-            <label for="setupSecretInput">Laboratory Provisioning Key *</label>
-            <input
-              type="password"
-              id="setupSecretInput"
-              placeholder="Enter provisioning secret"
-              required
-            />
-          </div>
-          <button type="submit" class="btn btn-teal btn-block">
-            Verify & Synchronize Cloud Database
-          </button>
-        </form>
-        <div class="divider-text"><span>OR PREVIEW OFFLINE</span></div>
-        <button type="button" class="btn btn-outline btn-block" id="demoSeedBtn">
-          Launch Offline Preview Mode (Seed Sample Lab Data)
-        </button>
-      </div>
-
-      <!-- Module 1: Login Box with Three User Roles -->
-      <div id="loginBox" class="login-box">
-        <h2>Staff Sign In</h2>
-        <p class="muted-text">Role-based authenticated laboratory access</p>
-        <form id="loginForm">
-          <div class="form-group">
-            <label for="loginRole">Select Role</label>
-            <select id="loginRole" required>
-              <option value="Laboratory Technician">Laboratory Technician</option>
-              <option value="Owner">Owner</option>
-              <option value="Super Admin">Super Admin</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="loginUsername">Username</label>
-            <input type="text" id="loginUsername" placeholder="admin, owner, or tech1" required />
-          </div>
-          <div class="form-group">
-            <label for="loginPassword">Password / PIN</label>
-            <input type="password" id="loginPassword" placeholder="••••••••" required />
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
-        </form>
-        <div class="auth-footer">
-          <span id="authConnectionStatus" class="status-pill online">● Online</span>
-          <small class="muted-text">Preview Logins: admin / admin123 | owner / owner123 | tech1 / tech123</small>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
-  <div id="appShell" class="app-shell hidden">
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="shell hidden">
     <aside id="sidebar" class="sidebar">
-      <div class="sidebar-header">
-        <div class="brand-mini">
-          <span class="brand-icon" aria-hidden="true">
-            <svg width="30" height="30" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="12" y="54" width="40" height="5" rx="2.5" fill="#CCFBF1"/>
-              <path d="M40 48C47 44 49 34 44 27L39 30" stroke="#0D9488" stroke-width="4.5" stroke-linecap="round"/>
-              <rect x="24" y="10" width="9" height="22" rx="2" transform="rotate(-24 24 10)" fill="#FFFFFF"/>
-              <rect x="21" y="6" width="11" height="4" rx="1.5" transform="rotate(-24 21 6)" fill="#0D9488"/>
-              <line x1="17" y1="39" x2="36" y2="39" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-              <circle cx="43" cy="28" r="3.5" fill="#FFFFFF"/>
-            </svg>
-          </span>
-          <div>
-            <strong id="sidebarLabName">MKOMBOZI LAB</strong>
-            <small id="sidebarLabTagline">Diagnostic Precision</small>
-          </div>
+      <div class="sidebar-top">
+        <div>
+          <strong style="font-size:0.95rem;">MKOMBOZI LAB</strong><br/>
+          <small style="color:#5EEAD4;">Single-File LIMS</small>
         </div>
-        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+        <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.2);" onclick="document.getElementById('sidebar').classList.remove('open')">✕</button>
       </div>
-
-      <nav class="sidebar-nav" id="sidebarNav"></nav>
-
-      <div class="sidebar-footer">
-        <div class="user-card">
-          <div class="user-avatar" id="userAvatar">SA</div>
-          <div class="user-meta">
-            <strong id="currentUserName">User</strong>
-            <span id="currentUserRole" class="role-badge">Role</span>
-          </div>
-        </div>
-        <button id="logoutBtn" class="btn btn-outline-light btn-sm btn-block">Sign Out</button>
+      <nav id="navMenu" class="nav-list"></nav>
+      <div class="sidebar-foot">
+        <div id="staffLabel" style="font-weight:700;"></div>
+        <div id="roleLabel" style="color:#94A3B8;margin-bottom:0.6rem;"></div>
+        <button class="btn btn-sm btn-danger btn-block" onclick="LIMS.logout()">Sign Out</button>
       </div>
     </aside>
 
-    <div class="main-wrapper">
+    <div class="main">
       <header class="topbar">
-        <div class="topbar-left">
-          <button id="menuToggleBtn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
-          <h2 id="pageTitle">Executive Dashboard</h2>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-outline" onclick="document.getElementById('sidebar').classList.toggle('open')">☰ Menu</button>
+          <h2 id="viewHeading">Dashboard</h2>
         </div>
-
-        <div class="topbar-right">
-          <button id="alertBellBtn" class="icon-btn badge-btn" title="Low-Stock & Expiry Alerts">
-            🔔 <span id="alertCountBadge" class="badge hidden">0</span>
-          </button>
-
-          <div class="sync-widget">
-            <span id="networkIndicator" class="status-pill online">● Online</span>
-            <button id="syncNowBtn" class="btn btn-teal btn-sm" title="Synchronize Offline Queue">
-              ↻ Sync (<span id="pendingSyncCount">0</span>)
-            </button>
-          </div>
-
-          <button id="installPwaBtn" class="btn btn-primary btn-sm hidden">⬇ Install App</button>
+        <div class="btn-row">
+          <span id="syncPill" class="pill pill-ok">Synced</span>
+          <button class="btn btn-sm btn-teal" onclick="LIMS.syncNow()">↻ Sync Google Sheets</button>
         </div>
       </header>
 
-      <main id="viewContainer" class="view-container">
-        <!-- DASHBOARD -->
-        <section id="view-dashboard" class="view active">
-          <div class="kpi-grid" id="dashboardKpis"></div>
-
-          <div class="grid-2">
-            <div class="card">
-              <div class="card-header">
-                <h3>Revenue vs Expenditure (7 Days)</h3>
-                <span class="pill pill-teal">Teal: Revenue | Navy: Expense</span>
-              </div>
-              <div id="revenueChartContainer" class="bar-chart-box"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <h3>Low-Stock & Expiry Notifications</h3>
-                <button class="btn btn-sm btn-outline" onclick="App.navigate('inventory')">Manage Stock</button>
-              </div>
-              <div id="dashboardAlertsList"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3>Recent Laboratory Orders</h3>
-              <button class="btn btn-sm btn-primary" onclick="App.navigate('patients')">+ Register / Order</button>
-            </div>
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Order ID</th>
-                    <th>Patient</th>
-                    <th>Tests</th>
-                    <th>Specimen</th>
-                    <th>Results</th>
-                    <th>Payment</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="recentOrdersTable"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- PATIENTS & HISTORY -->
-        <section id="view-patients" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="patientSearchInput" class="search-input" placeholder="Search Patient ID, Name, or Phone..." />
-            <button class="btn btn-primary" id="openNewPatientModalBtn">+ Register New Patient</button>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Patient ID</th>
-                    <th>Full Name</th>
-                    <th>Age / Sex</th>
-                    <th>Mobile (NextSMS)</th>
-                    <th>Visits</th>
-                    <th>Registered</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="patientsTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- CLINICAL ASSESSMENT & TEST RECOMMENDATIONS -->
-        <section id="view-clinical" class="view hidden">
-          <div class="grid-2-asymmetric">
-            <div class="card">
-              <div class="card-header">
-                <h3>Clinical Assessment & Test Request</h3>
-              </div>
-              <form id="clinicalOrderForm">
-                <div class="form-group">
-                  <label for="orderPatientSelect">Select Patient *</label>
-                  <select id="orderPatientSelect" required></select>
-                </div>
-                <div class="form-group">
-                  <label for="clinicalSymptoms">Presenting Symptoms & Clinical Findings</label>
-                  <textarea id="clinicalSymptoms" rows="3" placeholder="Type symptoms (e.g. fever, chills, fatigue, dysuria, thirst) for smart panel recommendations..."></textarea>
-                </div>
-                <div class="form-group">
-                  <label>Recommended Diagnostic Tests</label>
-                  <div id="recommendedTestsChips" class="chip-container">
-                    <span class="muted-text">Enter symptoms above to trigger recommendations...</span>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label>Laboratory Test Catalogue *</label>
-                  <div id="orderTestsChecklist" class="checklist-grid"></div>
-                </div>
-                <div class="order-summary-bar">
-                  <div>
-                    <span>Total Charge:</span>
-                    <strong id="orderTotalDisplay">0 TZS</strong>
-                  </div>
-                  <button type="submit" class="btn btn-teal">Submit Request & Generate Specimen ID</button>
-                </div>
-              </form>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <h3>Patient Longitudinal History</h3>
-              </div>
-              <div id="selectedPatientHistoryBox">
-                <p class="muted-text">Choose a patient to review prior visits and approved results.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SPECIMEN COLLECTION & TRACKING -->
-        <section id="view-specimens" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="specimenSearchInput" class="search-input" placeholder="Search Specimen Barcode, Order ID, or Patient..." />
-            <select id="specimenStatusFilter" class="filter-select">
-              <option value="ALL">All Specimen Stages</option>
-              <option value="Pending Collection">Pending Collection</option>
-              <option value="Collected">Collected</option>
-              <option value="In Analysis">In Analysis</option>
-              <option value="Completed">Completed</option>
-              <option value="Rejected">Rejected</option>
-            </select>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Specimen Barcode</th>
-                    <th>Order ID</th>
-                    <th>Patient</th>
-                    <th>Sample Type</th>
-                    <th>Collection Log</th>
-                    <th>Current Stage</th>
-                    <th>Update Stage</th>
-                  </tr>
-                </thead>
-                <tbody id="specimensTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- LABORATORY RESULTS, PDF & NEXTSMS -->
-        <section id="view-results" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="resultsSearchInput" class="search-input" placeholder="Search Order ID or Patient Name..." />
-            <select id="resultsStatusFilter" class="filter-select">
-              <option value="ALL">All Result Statuses</option>
-              <option value="Pending Entry">Pending Entry</option>
-              <option value="Draft Saved">Draft Saved</option>
-              <option value="Approved">Approved</option>
-            </select>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Order ID</th>
-                    <th>Patient</th>
-                    <th>Requested Tests</th>
-                    <th>Status</th>
-                    <th>Approved By</th>
-                    <th>Actions (PDF / 58mm / 80mm / SMS)</th>
-                  </tr>
-                </thead>
-                <tbody id="resultsTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- TEST CATALOGUE & PRICING -->
-        <section id="view-catalogue" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="catalogueSearchInput" class="search-input" placeholder="Search test code, name, or department..." />
-            <button class="btn btn-primary" id="openNewTestModalBtn">+ Add New Test</button>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>Test Name</th>
-                    <th>Department</th>
-                    <th>Sample</th>
-                    <th>Reference Range</th>
-                    <th>Price (TZS)</th>
-                    <th>Linked Reagent</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="catalogueTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- PAYMENTS & THERMAL RECEIPTS -->
-        <section id="view-billing" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="billingSearchInput" class="search-input" placeholder="Search Receipt / Order ID or Patient..." />
-            <select id="paymentFilterSelect" class="filter-select">
-              <option value="ALL">All Payment States</option>
-              <option value="Unpaid">Unpaid</option>
-              <option value="Partial">Partial</option>
-              <option value="Paid">Paid</option>
-            </select>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Receipt ID</th>
-                    <th>Date</th>
-                    <th>Patient</th>
-                    <th>Total</th>
-                    <th>Paid</th>
-                    <th>Channel</th>
-                    <th>Status</th>
-                    <th>Actions (Pay / 58mm / 80mm)</th>
-                  </tr>
-                </thead>
-                <tbody id="billingTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- INVENTORY & AUTO-STOCK DEDUCTIONS -->
-        <section id="view-inventory" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="inventorySearchInput" class="search-input" placeholder="Search reagent, consumable, or batch..." />
-            <button class="btn btn-primary" id="openNewStockModalBtn">+ Add / Restock Item</button>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>Reagent / Item</th>
-                    <th>Category</th>
-                    <th>Available Stock</th>
-                    <th>Min Threshold</th>
-                    <th>Batch & Expiry</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="inventoryTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- BUSINESS EXPENSES -->
-        <section id="view-expenses" class="view hidden">
-          <div class="toolbar">
-            <input type="search" id="expenseSearchInput" class="search-input" placeholder="Search expense category or description..." />
-            <button class="btn btn-primary" id="openNewExpenseModalBtn">+ Record Expense</button>
-          </div>
-          <div class="card">
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Voucher ID</th>
-                    <th>Date</th>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th>Method</th>
-                    <th>Amount</th>
-                    <th>Recorded By</th>
-                  </tr>
-                </thead>
-                <tbody id="expensesTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- FINANCIAL REPORTS & P&L DASHBOARD -->
-        <section id="view-finance" class="view hidden">
-          <div class="card">
-            <div class="card-header">
-              <h3>Financial Statement Period</h3>
-              <div class="btn-group">
-                <button class="btn btn-sm btn-outline period-btn active" data-period="daily">Daily</button>
-                <button class="btn btn-sm btn-outline period-btn" data-period="weekly">Weekly</button>
-                <button class="btn btn-sm btn-outline period-btn" data-period="monthly">Monthly</button>
-                <button class="btn btn-sm btn-outline period-btn" data-period="custom">Custom</button>
-              </div>
-            </div>
-            <div id="customDateRangeBar" class="toolbar hidden">
-              <label>Start Date: <input type="date" id="financeStartDate" /></label>
-              <label>End Date: <input type="date" id="financeEndDate" /></label>
-              <button class="btn btn-teal btn-sm" id="applyCustomFinanceBtn">Apply Range</button>
-            </div>
-          </div>
-
-          <div class="kpi-grid" id="financeKpis"></div>
-
-          <div class="grid-2">
-            <div class="card">
-              <div class="card-header"><h3>Collections by Payment Method</h3></div>
-              <div id="paymentBreakdownBox"></div>
-            </div>
-            <div class="card">
-              <div class="card-header"><h3>Expenses by Category</h3></div>
-              <div id="expenseBreakdownBox"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3>Profit & Loss Statement</h3>
-              <button class="btn btn-primary btn-sm" onclick="App.triggerPrintWithCleanup('print-a4')">🖨 Print Statement</button>
-            </div>
-            <div id="pnlStatementTable"></div>
-          </div>
-        </section>
-
-        <!-- USER MANAGEMENT & AUDIT LOGS -->
-        <section id="view-users" class="view hidden">
-          <div class="grid-2">
-            <div class="card">
-              <div class="card-header">
-                <h3>Staff Accounts & Roles</h3>
-                <button class="btn btn-primary btn-sm" id="openNewUserModalBtn">+ Add Staff User</button>
-              </div>
-              <div class="table-responsive">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Username</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="usersTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <h3>Security & Activity Audit Logs</h3>
-              </div>
-              <div class="table-responsive max-h-450">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th>Staff</th>
-                      <th>Event</th>
-                      <th>Details</th>
-                    </tr>
-                  </thead>
-                  <tbody id="auditLogsTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SUPER ADMIN CONNECTIVITY & MAINTENANCE -->
-        <section id="view-admin" class="view hidden">
-          <div class="kpi-grid" id="adminSystemKpis"></div>
-
-          <div class="grid-2">
-            <div class="card">
-              <div class="card-header">
-                <h3>White-Label & Google Sheets Endpoint Settings</h3>
-              </div>
-              <form id="adminConfigForm">
-                <div class="form-group">
-                  <label for="cfgLabName">Laboratory Name</label>
-                  <input type="text" id="cfgLabName" required />
-                </div>
-                <div class="form-group">
-                  <label for="cfgLabAddress">Address & Phone Line</label>
-                  <input type="text" id="cfgLabAddress" required />
-                </div>
-                <div class="form-group">
-                  <label for="cfgCurrency">Currency Symbol</label>
-                  <input type="text" id="cfgCurrency" value="TZS" required />
-                </div>
-                <div class="form-group">
-                  <label for="cfgWebAppUrl">Google Apps Script Web App URL</label>
-                  <input type="url" id="cfgWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-                </div>
-                <div class="btn-group">
-                  <button type="submit" class="btn btn-primary">Save Configuration</button>
-                  <button type="button" class="btn btn-teal" id="testCloudPingBtn">Test Cloud Sync</button>
-                </div>
-              </form>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <h3>Offline Queue & Database Maintenance</h3>
-              </div>
-              <p class="muted-text">
-                Unsynchronized transactions are protected in IndexedDB and automatically pushed when connectivity returns.
-              </p>
-              <div class="btn-group-vertical">
-                <button class="btn btn-teal" id="forceFullSyncBtn">↻ Force Full Cloud Reconciliation</button>
-                <button class="btn btn-outline" id="exportBackupBtn">⬇ Export Local Database Backup (JSON)</button>
-                <button class="btn btn-danger-outline" id="clearSyncedQueueBtn">🧹 Purge Already-Synced Queue Logs</button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
+      <main id="viewContainer" class="content"></main>
     </div>
   </div>
 
-  <!-- MODAL -->
-  <div id="modalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-card" id="modalContent"></div>
+  <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) LIMS.closeModal()">
+    <div id="modalBox" class="modal-box"></div>
   </div>
+  <div id="toastBox" class="toast-box"></div>
+  <div id="printSheet"></div>
 
-  <!-- DEDICATED PRINT CONTAINER -->
-  <div id="printArea" class="print-area"></div>
+  <script>
+    const LIMS = {
+      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V3',
+      NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
+      NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
+      NEXTSMS_FROM: 'LORDFATHER',
 
-  <script src="./app.js"></script>
+      state: {
+        webAppUrl: '',
+        labName: 'MKOMBOZI MEDICAL LABORATORY',
+        labAddress: 'Ipogolo, Iringa, Tanzania',
+        users: [],
+        patients: [],
+        catalogue: [],
+        orders: [],
+        inventory: [],
+        expenses: [],
+        audit_logs: []
+      },
+      user: null,
+      view: 'dashboard',
+
+      MENUS: [
+        { id: 'dashboard', label: 'Dashboard', icon: '📊', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'patients', label: 'Patients', icon: '🧑‍⚕️', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'orders', label: 'New Lab Order', icon: '🩺', roles: ['Super Admin', 'Laboratory Technician'] },
+        { id: 'specimens', label: 'Specimens', icon: '🧪', roles: ['Super Admin', 'Laboratory Technician'] },
+        { id: 'results', label: 'Results & SMS', icon: '📋', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'billing', label: 'Payments & Receipts', icon: '💳', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'catalogue', label: 'Test Catalogue', icon: '🔬', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'inventory', label: 'Inventory', icon: '📦', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'expenses', label: 'Expenses', icon: '🧾', roles: ['Super Admin', 'Owner'] },
+        { id: 'finance', label: 'Profit & Loss', icon: '📈', roles: ['Super Admin', 'Owner'] },
+        { id: 'settings', label: 'Users & Settings', icon: '⚙️', roles: ['Super Admin', 'Owner'] }
+      ],
+
+      init() {
+        const saved = localStorage.getItem(this.STORAGE_KEY);
+        if (saved) {
+          try {
+            this.state = { ...this.state, ...JSON.parse(saved) };
+          } catch (e) {}
+        }
+        if (!this.state.users || this.state.users.length === 0) {
+          this.seedDefaults();
+        }
+        if (this.state.webAppUrl) {
+          document.getElementById('setupUrlInput').value = this.state.webAppUrl;
+          document.getElementById('setupPanel').classList.add('hidden');
+          document.getElementById('loginPanel').classList.remove('hidden');
+          this.syncNow(true);
+        }
+      },
+
+      saveLocal() {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
+      },
+
+      seedDefaults() {
+        const now = new Date().toISOString();
+        this.state.users = [
+          { id: 'USR-1', name: 'System Super Admin', username: 'admin', password: 'admin123', role: 'Super Admin', active: true, updatedAt: now },
+          { id: 'USR-2', name: 'Dr. Mkombozi (Owner)', username: 'owner', password: 'owner123', role: 'Owner', active: true, updatedAt: now },
+          { id: 'USR-3', name: 'Amina Hassan (Lab Tech)', username: 'tech1', password: 'tech123', role: 'Laboratory Technician', active: true, updatedAt: now }
+        ];
+        this.state.inventory = [
+          { id: 'INV-1', code: 'RGT-MAL', name: 'Malaria Pf/Pan Rapid Kit', qty: 120, reorder: 25, unit: 'Tests', expiry: '2027-06-30', updatedAt: now },
+          { id: 'INV-2', code: 'RGT-CBC', name: 'Hematology Reagent Pack', qty: 16, reorder: 20, unit: 'Tests', expiry: '2026-12-30', updatedAt: now },
+          { id: 'INV-3', code: 'RGT-GLU', name: 'Blood Glucose Reagent', qty: 85, reorder: 20, unit: 'Tests', expiry: '2027-05-15', updatedAt: now },
+          { id: 'INV-4', code: 'RGT-WID', name: 'Widal Typhoid Kit', qty: 50, reorder: 15, unit: 'Tests', expiry: '2027-04-01', updatedAt: now }
+        ];
+        this.state.catalogue = [
+          { id: 'TST-1', code: 'MAL-RDT', name: 'Malaria Rapid Test (mRDT)', dept: 'Parasitology', sample: 'Whole Blood', ref: 'Negative', unit: 'Qual', price: 5000, invId: 'INV-1', deduct: 1, updatedAt: now },
+          { id: 'TST-2', code: 'CBC-18', name: 'Complete Blood Count (FBP)', dept: 'Hematology', sample: 'EDTA Blood', ref: 'WBC 4.0-11.0 | Hb 12-17.5', unit: 'g/dL', price: 15000, invId: 'INV-2', deduct: 1, updatedAt: now },
+          { id: 'TST-3', code: 'FBS-GLU', name: 'Fasting Blood Glucose', dept: 'Biochemistry', sample: 'Serum', ref: '3.9 - 5.8', unit: 'mmol/L', price: 6000, invId: 'INV-3', deduct: 1, updatedAt: now },
+          { id: 'TST-4', code: 'TYPH-IG', name: 'Typhoid / Widal Test', dept: 'Serology', sample: 'Serum', ref: 'Non-Reactive', unit: 'Titre', price: 8000, invId: 'INV-4', deduct: 1, updatedAt: now },
+          { id: 'TST-5', code: 'URIN-10', name: 'Urinalysis Complete', dept: 'Microbiology', sample: 'Urine', ref: 'Normal', unit: 'Panel', price: 5000, invId: '', deduct: 0, updatedAt: now }
+        ];
+        this.state.patients = [
+          { id: 'PT-1001', fullName: 'Baraka Mwalimu', age: 34, sex: 'Male', phone: '255767679553', address: 'Ipogolo, Iringa', createdAt: now, updatedAt: now }
+        ];
+        this.state.orders = [
+          {
+            id: 'ORD-5001',
+            specimenBarcode: 'SPC-88412',
+            patientId: 'PT-1001',
+            patientName: 'Baraka Mwalimu',
+            patientPhone: '255767679553',
+            patientAgeSex: '34y / Male',
+            notes: 'Fever & headache',
+            tests: [{ testId: 'TST-1', code: 'MAL-RDT', name: 'Malaria Rapid Test (mRDT)', sample: 'Whole Blood', ref: 'Negative', unit: 'Qual', price: 5000, invId: 'INV-1', deduct: 1, resultValue: 'Negative', flag: 'Normal' }],
+            totalAmount: 5000,
+            amountPaid: 5000,
+            paymentMethod: 'Mobile Money',
+            paymentStatus: 'Paid',
+            specimenStatus: 'Completed',
+            resultStatus: 'Approved',
+            approvedBy: 'Dr. Mkombozi (Owner)',
+            approvedAt: now,
+            smsSent: false,
+            createdAt: now,
+            updatedAt: now
+          }
+        ];
+        this.saveLocal();
+      },
+
+      normalizePhone(raw) {
+        let d = String(raw || '').replace(/\D/g, '');
+        if (d.startsWith('0') && d.length === 10) d = '255' + d.slice(1);
+        return d;
+      },
+
+      showSetup() {
+        document.getElementById('setupPanel').classList.remove('hidden');
+        document.getElementById('loginPanel').classList.add('hidden');
+      },
+
+      startOfflineDemo() {
+        document.getElementById('setupPanel').classList.add('hidden');
+        document.getElementById('loginPanel').classList.remove('hidden');
+        this.toast('Offline Mode active. Sign in with admin / admin123.');
+      },
+
+      async connectSheet() {
+        const url = document.getElementById('setupUrlInput').value.trim();
+        if (!url.startsWith('https://script.google.com/')) {
+          return this.toast('Please enter a valid Google Apps Script /exec URL.', true);
+        }
+        this.state.webAppUrl = url;
+        this.saveLocal();
+        await this.syncNow(false);
+        document.getElementById('setupPanel').classList.add('hidden');
+        document.getElementById('loginPanel').classList.remove('hidden');
+      },
+
+      async syncNow(silent = false) {
+        if (!this.state.webAppUrl || !navigator.onLine) return;
+        const pill = document.getElementById('syncPill');
+        if (pill) { pill.textContent = 'Syncing...'; pill.className = 'pill pill-warn'; }
+
+        try {
+          const items = [];
+          ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'audit_logs'].forEach((table) => {
+            (this.state[table] || []).forEach((record) => items.push({ table, record }));
+          });
+
+          const res = await fetch(this.state.webAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'SYNC', items })
+          });
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error || 'Sync failed');
+
+          if (json.data) {
+            ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'audit_logs'].forEach((table) => {
+              if (Array.isArray(json.data[table]) && json.data[table].length > 0) {
+                const map = Object.fromEntries((this.state[table] || []).map((r) => [r.id, r]));
+                json.data[table].forEach((remote) => {
+                  const local = map[remote.id];
+                  if (!local || new Date(remote.updatedAt || 0) >= new Date(local.updatedAt || 0)) {
+                    map[remote.id] = remote;
+                  }
+                });
+                this.state[table] = Object.values(map);
+              }
+            });
+            this.saveLocal();
+          }
+
+          if (pill) { pill.textContent = 'Synced ✓'; pill.className = 'pill pill-ok'; }
+          if (!silent) this.toast('Synced with Google Sheets!');
+          if (this.user) this.render();
+        } catch (err) {
+          if (pill) { pill.textContent = 'Offline / Retry'; pill.className = 'pill pill-bad'; }
+          if (!silent) this.toast('Sync notice: ' + err.message, true);
+        }
+      },
+
+      handleLogin(e) {
+        e.preventDefault();
+        const role = document.getElementById('loginRole').value;
+        const uname = document.getElementById('loginUser').value.trim().toLowerCase();
+        const pass = document.getElementById('loginPass').value;
+
+        const found = this.state.users.find(
+          (u) => u.username.toLowerCase() === uname && u.password === pass && u.role === role && u.active !== false
+        );
+        if (!found) return this.toast('Invalid username, password, or role.', true);
+
+        this.user = found;
+        document.getElementById('authScreen').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        document.getElementById('staffLabel').textContent = found.name;
+        document.getElementById('roleLabel').textContent = found.role;
+
+        this.buildMenu();
+        this.go('dashboard');
+      },
+
+      logout() {
+        this.user = null;
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('authScreen').classList.remove('hidden');
+      },
+
+      buildMenu() {
+        const nav = document.getElementById('navMenu');
+        nav.innerHTML = this.MENUS
+          .filter((m) => m.roles.includes(this.user.role))
+          .map((m) => `<button class="nav-btn" data-id="${m.id}" onclick="LIMS.go('${m.id}')">${m.icon} ${m.label}</button>`)
+          .join('');
+      },
+
+      go(viewId) {
+        this.view = viewId;
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === viewId));
+        const meta = this.MENUS.find((m) => m.id === viewId);
+        document.getElementById('viewHeading').textContent = meta ? meta.label : 'Dashboard';
+        document.getElementById('sidebar').classList.remove('open');
+        this.render();
+      },
+
+      money(n) {
+        return Number(n || 0).toLocaleString() + ' TZS';
+      },
+
+      esc(s) {
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      },
+
+      render() {
+        const box = document.getElementById('viewContainer');
+        if (this.view === 'dashboard') {
+          const today = new Date().toISOString().slice(0, 10);
+          const rev = this.state.orders.filter((o) => (o.createdAt || '').startsWith(today)).reduce((s, o) => s + Number(o.amountPaid || 0), 0);
+          const exp = this.state.expenses.filter((e) => e.date === today).reduce((s, e) => s + Number(e.amount || 0), 0);
+          const pending = this.state.orders.filter((o) => o.resultStatus !== 'Approved').length;
+          const lowStock = this.state.inventory.filter((i) => Number(i.qty) <= Number(i.reorder)).length;
+
+          box.innerHTML = `
+            <div class="kpi-grid">
+              <div class="kpi"><div class="kpi-title">Today's Revenue</div><div class="kpi-val">${this.money(rev)}</div><div class="kpi-sub">${this.state.patients.length} Total Patients</div></div>
+              <div class="kpi navy"><div class="kpi-title">Today's Expenses</div><div class="kpi-val">${this.money(exp)}</div><div class="kpi-sub">Net: ${this.money(rev - exp)}</div></div>
+              <div class="kpi warn"><div class="kpi-title">Pending Results</div><div class="kpi-val">${pending}</div><div class="kpi-sub">${this.state.orders.length} Total Orders</div></div>
+              <div class="kpi ${lowStock ? 'danger' : ''}"><div class="kpi-title">Low Stock Alerts</div><div class="kpi-val">${lowStock}</div><div class="kpi-sub">${lowStock ? 'Restock needed' : 'Stock healthy'}</div></div>
+            </div>
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.75rem;">
+                <strong>Recent Laboratory Orders</strong>
+                <div class="btn-row">
+                  <button class="btn btn-sm btn-teal" onclick="LIMS.go('patients')">+ Register Patient</button>
+                  <button class="btn btn-sm btn-primary" onclick="LIMS.go('orders')">+ Request Test</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Order</th><th>Patient</th><th>Tests</th><th>Result</th><th>Payment</th><th>Action</th></tr></thead>
+                  <tbody>
+                    ${[...this.state.orders].reverse().slice(0, 8).map((o) => `
+                      <tr>
+                        <td><strong>${o.id}</strong></td>
+                        <td>${this.esc(o.patientName)}</td>
+                        <td>${o.tests.map((t) => t.code).join(', ')}</td>
+                        <td><span class="pill ${o.resultStatus === 'Approved' ? 'pill-ok' : 'pill-warn'}">${o.resultStatus}</span></td>
+                        <td><span class="pill ${o.paymentStatus === 'Paid' ? 'pill-ok' : 'pill-bad'}">${o.paymentStatus}</span></td>
+                        <td><button class="btn btn-sm btn-outline" onclick="LIMS.go('results')">Open</button></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'patients') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <input type="text" id="ptFilter" placeholder="Search name, phone, or ID..." style="max-width:300px;" oninput="LIMS.filterRows('ptBody', this.value)" />
+                <button class="btn btn-teal" onclick="LIMS.openPatientModal()">+ Register New Patient</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>ID</th><th>Full Name</th><th>Age / Sex</th><th>Phone</th><th>Address</th><th>Action</th></tr></thead>
+                  <tbody id="ptBody">
+                    ${[...this.state.patients].reverse().map((p) => `
+                      <tr>
+                        <td><strong>${p.id}</strong></td>
+                        <td>${this.esc(p.fullName)}</td>
+                        <td>${p.age}y / ${p.sex}</td>
+                        <td>+${this.normalizePhone(p.phone)}</td>
+                        <td>${this.esc(p.address || '-')}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="LIMS.go('orders')">+ Request Test</button></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'orders') {
+          box.innerHTML = `
+            <div class="card" style="max-width:720px;">
+              <h3 style="margin-bottom:0.85rem;color:var(--navy);">Create Laboratory Test Order</h3>
+              <form onsubmit="LIMS.createOrder(event)">
+                <div class="fg">
+                  <label>Select Patient *</label>
+                  <select id="ordPtId" required>
+                    <option value="">-- Choose Patient --</option>
+                    ${[...this.state.patients].reverse().map((p) => `<option value="${p.id}">${p.id} — ${this.esc(p.fullName)} (+${this.normalizePhone(p.phone)})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="fg">
+                  <label>Clinical Notes / Symptoms</label>
+                  <input type="text" id="ordNotes" placeholder="e.g. Fever, chills, headache" />
+                </div>
+                <div class="fg">
+                  <label>Select Tests *</label>
+                  ${this.state.catalogue.map((t) => `
+                    <label class="check-box">
+                      <input type="checkbox" class="ord-cb" value="${t.id}" data-price="${t.price}" onchange="LIMS.calcOrderSum()" />
+                      <span><strong>${t.code}</strong> — ${this.esc(t.name)} (${this.money(t.price)})</span>
+                    </label>
+                  `).join('')}
+                </div>
+                <div style="font-size:1.05rem;font-weight:800;margin:0.85rem 0;color:var(--navy);">
+                  Total Fee: <span id="ordSumDisplay">0 TZS</span>
+                </div>
+                <button type="submit" class="btn btn-teal btn-block">Create Order & Generate Specimen Barcode</button>
+              </form>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'specimens') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Barcode</th><th>Order</th><th>Patient</th><th>Samples</th><th>Status</th><th>Update Stage</th></tr></thead>
+                  <tbody>
+                    ${[...this.state.orders].reverse().map((o) => `
+                      <tr>
+                        <td><strong>${o.specimenBarcode}</strong></td>
+                        <td>${o.id}</td>
+                        <td>${this.esc(o.patientName)}</td>
+                        <td>${[...new Set(o.tests.map((t) => t.sample))].join(', ')}</td>
+                        <td><span class="pill pill-navy">${o.specimenStatus}</span></td>
+                        <td>
+                          <select onchange="LIMS.setSpecimenStatus('${o.id}', this.value)" style="max-width:170px;">
+                            ${['Pending Collection', 'Collected', 'In Analysis', 'Completed'].map((s) => `<option value="${s}" ${o.specimenStatus===s?'selected':''}>${s}</option>`).join('')}
+                          </select>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'results') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <input type="text" placeholder="Search order or patient..." style="max-width:300px;" oninput="LIMS.filterRows('resBody', this.value)" />
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Order</th><th>Patient & Phone</th><th>Tests</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="resBody">
+                    ${[...this.state.orders].reverse().map((o) => `
+                      <tr>
+                        <td><strong>${o.id}</strong><br/><small>${o.specimenBarcode}</small></td>
+                        <td>${this.esc(o.patientName)}<br/><small>+${this.normalizePhone(o.patientPhone)}</small></td>
+                        <td>${o.tests.map((t) => `${t.code}: <b>${this.esc(t.resultValue || 'Pending')}</b>`).join('<br/>')}</td>
+                        <td><span class="pill ${o.resultStatus === 'Approved' ? 'pill-ok' : 'pill-warn'}">${o.resultStatus}</span></td>
+                        <td>
+                          <div class="btn-row">
+                            <button class="btn btn-sm btn-primary" onclick="LIMS.openResultModal('${o.id}')">${o.resultStatus === 'Approved' ? 'Edit' : 'Enter & Approve'}</button>
+                            ${o.resultStatus === 'Approved' ? `
+                              <button class="btn btn-sm btn-teal" onclick="LIMS.printA4('${o.id}')">📄 PDF</button>
+                              <button class="btn btn-sm btn-outline" onclick="LIMS.printThermalResult('${o.id}', '58mm')">🖨 58mm</button>
+                              <button class="btn btn-sm btn-outline" onclick="LIMS.printThermalResult('${o.id}', '80mm')">🖨 80mm</button>
+                              <button class="btn btn-sm btn-teal" onclick="LIMS.sendSms('${o.id}')">${o.smsSent ? '✓ SMS Sent' : '📲 SMS'}</button>
+                            ` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'billing') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Order</th><th>Patient</th><th>Total</th><th>Paid</th><th>Method</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    ${[...this.state.orders].reverse().map((o) => `
+                      <tr>
+                        <td><strong>${o.id}</strong></td>
+                        <td>${this.esc(o.patientName)}</td>
+                        <td>${this.money(o.totalAmount)}</td>
+                        <td><strong>${this.money(o.amountPaid)}</strong></td>
+                        <td>${this.esc(o.paymentMethod)}</td>
+                        <td><span class="pill ${o.paymentStatus === 'Paid' ? 'pill-ok' : 'pill-bad'}">${o.paymentStatus}</span></td>
+                        <td>
+                          <div class="btn-row">
+                            <button class="btn btn-sm btn-teal" onclick="LIMS.openPayModal('${o.id}')">Pay</button>
+                            <button class="btn btn-sm btn-outline" onclick="LIMS.printReceipt('${o.id}', '58mm')">🖨 58mm</button>
+                            <button class="btn btn-sm btn-outline" onclick="LIMS.printReceipt('${o.id}', '80mm')">🖨 80mm</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'catalogue') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <strong>Laboratory Test Catalogue</strong>
+                <button class="btn btn-teal" onclick="LIMS.openTestModal()">+ Add Test</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Code</th><th>Test Name</th><th>Sample</th><th>Reference</th><th>Price</th></tr></thead>
+                  <tbody>
+                    ${this.state.catalogue.map((t) => `
+                      <tr>
+                        <td><strong>${t.code}</strong></td>
+                        <td>${this.esc(t.name)}</td>
+                        <td>${this.esc(t.sample)}</td>
+                        <td>${this.esc(t.ref)} (${this.esc(t.unit)})</td>
+                        <td><strong>${this.money(t.price)}</strong></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'inventory') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <strong>Reagents & Consumables Stock</strong>
+                <button class="btn btn-teal" onclick="LIMS.openStockModal()">+ Add / Restock Item</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Code</th><th>Item</th><th>Qty</th><th>Reorder Level</th><th>Expiry</th><th>Status</th></tr></thead>
+                  <tbody>
+                    ${this.state.inventory.map((i) => `
+                      <tr>
+                        <td><strong>${i.code}</strong></td>
+                        <td>${this.esc(i.name)}</td>
+                        <td><strong>${i.qty} ${i.unit}</strong></td>
+                        <td>${i.reorder} ${i.unit}</td>
+                        <td>${i.expiry || '-'}</td>
+                        <td><span class="pill ${Number(i.qty) <= Number(i.reorder) ? 'pill-bad' : 'pill-ok'}">${Number(i.qty) <= Number(i.reorder) ? 'Low Stock' : 'Healthy'}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'expenses') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <strong>Laboratory Expenses</strong>
+                <button class="btn btn-teal" onclick="LIMS.openExpenseModal()">+ Record Expense</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>By</th></tr></thead>
+                  <tbody>
+                    ${[...this.state.expenses].reverse().map((ex) => `
+                      <tr>
+                        <td>${ex.date}</td>
+                        <td>${this.esc(ex.category)}</td>
+                        <td>${this.esc(ex.description)}</td>
+                        <td><strong>${this.money(ex.amount)}</strong></td>
+                        <td>${this.esc(ex.by)}</td>
+                      </tr>
+                    `).join('') || '<tr><td colspan="5">No expenses recorded yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'finance') {
+          const collected = this.state.orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0);
+          const billed = this.state.orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+          const spent = this.state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+          box.innerHTML = `
+            <div class="kpi-grid">
+              <div class="kpi"><div class="kpi-title">Total Collected</div><div class="kpi-val">${this.money(collected)}</div></div>
+              <div class="kpi warn"><div class="kpi-title">Unpaid Balance</div><div class="kpi-val">${this.money(Math.max(0, billed - collected))}</div></div>
+              <div class="kpi navy"><div class="kpi-title">Total Expenses</div><div class="kpi-val">${this.money(spent)}</div></div>
+              <div class="kpi ${collected - spent < 0 ? 'danger' : ''}"><div class="kpi-title">Net Profit</div><div class="kpi-val">${this.money(collected - spent)}</div></div>
+            </div>
+          `;
+        }
+
+        else if (this.view === 'settings') {
+          box.innerHTML = `
+            <div class="card" style="max-width:640px;">
+              <h3 style="margin-bottom:0.85rem;color:var(--navy);">Google Sheets Connection</h3>
+              <div class="fg">
+                <label>Google Apps Script Web App URL (<code>.../exec</code>)</label>
+                <input type="url" id="cfgUrl" value="${this.esc(this.state.webAppUrl)}" />
+              </div>
+              <button class="btn btn-teal" onclick="LIMS.saveSettings()">Save & Sync Now</button>
+            </div>
+          `;
+        }
+      },
+
+      filterRows(tbodyId, q) {
+        const term = q.toLowerCase();
+        document.querySelectorAll(`#${tbodyId} tr`).forEach((tr) => {
+          tr.style.display = tr.textContent.toLowerCase().includes(term) ? '' : 'none';
+        });
+      },
+
+      openModal(html) {
+        document.getElementById('modalBox').innerHTML = html;
+        document.getElementById('modalBg').classList.remove('hidden');
+      },
+      closeModal() {
+        document.getElementById('modalBg').classList.add('hidden');
+      },
+
+      openPatientModal() {
+        this.openModal(`
+          <div class="modal-top"><h3>Register New Patient</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.savePatient(event)">
+            <div class="fg"><label>Full Name *</label><input id="pName" required /></div>
+            <div class="grid-2">
+              <div class="fg"><label>Age *</label><input type="number" id="pAge" required /></div>
+              <div class="fg"><label>Sex *</label><select id="pSex"><option>Female</option><option>Male</option></select></div>
+            </div>
+            <div class="fg"><label>Mobile Phone (e.g. 255767679553 or 0767679553) *</label><input type="tel" id="pPhone" required /></div>
+            <div class="fg"><label>Address</label><input id="pAddr" /></div>
+            <button type="submit" class="btn btn-teal btn-block">Save Patient</button>
+          </form>
+        `);
+      },
+
+      savePatient(e) {
+        e.preventDefault();
+        const now = new Date().toISOString();
+        this.state.patients.push({
+          id: 'PT-' + Date.now().toString().slice(-5),
+          fullName: document.getElementById('pName').value.trim(),
+          age: Number(document.getElementById('pAge').value),
+          sex: document.getElementById('pSex').value,
+          phone: this.normalizePhone(document.getElementById('pPhone').value),
+          address: document.getElementById('pAddr').value.trim(),
+          createdAt: now,
+          updatedAt: now
+        });
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('Patient registered.');
+        this.render();
+      },
+
+      calcOrderSum() {
+        let sum = 0;
+        document.querySelectorAll('.ord-cb:checked').forEach((c) => sum += Number(c.dataset.price || 0));
+        document.getElementById('ordSumDisplay').textContent = this.money(sum);
+      },
+
+      createOrder(e) {
+        e.preventDefault();
+        const ptId = document.getElementById('ordPtId').value;
+        const pt = this.state.patients.find((p) => p.id === ptId);
+        const ids = Array.from(document.querySelectorAll('.ord-cb:checked')).map((c) => c.value);
+        if (!pt || ids.length === 0) return this.toast('Select a patient and at least one test.', true);
+
+        const tests = this.state.catalogue.filter((t) => ids.includes(t.id)).map((t) => ({
+          testId: t.id, code: t.code, name: t.name, sample: t.sample, ref: t.ref, unit: t.unit,
+          price: Number(t.price), invId: t.invId, deduct: Number(t.deduct || 0), resultValue: '', flag: 'Normal'
+        }));
+        const total = tests.reduce((s, t) => s + t.price, 0);
+        const now = new Date().toISOString();
+
+        this.state.orders.push({
+          id: 'ORD-' + Date.now().toString().slice(-5),
+          specimenBarcode: 'SPC-' + Math.floor(10000 + Math.random() * 90000),
+          patientId: pt.id,
+          patientName: pt.fullName,
+          patientPhone: this.normalizePhone(pt.phone),
+          patientAgeSex: `${pt.age}y / ${pt.sex}`,
+          notes: document.getElementById('ordNotes').value.trim(),
+          tests,
+          totalAmount: total,
+          amountPaid: 0,
+          paymentMethod: 'Unpaid',
+          paymentStatus: 'Unpaid',
+          specimenStatus: 'Pending Collection',
+          resultStatus: 'Pending Entry',
+          approvedBy: '',
+          approvedAt: '',
+          smsSent: false,
+          createdAt: now,
+          updatedAt: now
+        });
+        this.saveLocal();
+        this.syncNow(true);
+        this.toast('Laboratory order created!');
+        this.go('results');
+      },
+
+      setSpecimenStatus(orderId, status) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        if (!o) return;
+        o.specimenStatus = status;
+        o.updatedAt = new Date().toISOString();
+        this.saveLocal();
+        this.syncNow(true);
+        this.toast(`Specimen updated to ${status}`);
+      },
+
+      openResultModal(orderId) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        if (!o) return;
+        this.openModal(`
+          <div class="modal-top"><h3>Results — ${o.id} (${this.esc(o.patientName)})</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.approveResults(event, '${o.id}')">
+            ${o.tests.map((t, idx) => `
+              <div class="card" style="background:#F8FAFC;padding:0.8rem;">
+                <strong>${t.code} — ${this.esc(t.name)}</strong> <small>(Ref: ${this.esc(t.ref)} ${this.esc(t.unit)})</small>
+                <div class="grid-2" style="margin-top:0.5rem;">
+                  <div class="fg"><label>Result *</label><input id="rv_${idx}" value="${this.esc(t.resultValue)}" required /></div>
+                  <div class="fg"><label>Flag</label>
+                    <select id="rf_${idx}">
+                      ${['Normal', 'High', 'Low', 'Positive', 'Negative'].map((f) => `<option ${t.flag===f?'selected':''}>${f}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+            <button type="submit" class="btn btn-teal btn-block">✓ Approve & Finalize Results</button>
+          </form>
+        `);
+      },
+
+      approveResults(e, orderId) {
+        e.preventDefault();
+        const o = this.state.orders.find((x) => x.id === orderId);
+        const already = o.resultStatus === 'Approved';
+        o.tests.forEach((t, idx) => {
+          t.resultValue = document.getElementById(`rv_${idx}`).value.trim();
+          t.flag = document.getElementById(`rf_${idx}`).value;
+          if (!already && t.invId && t.deduct > 0) {
+            const inv = this.state.inventory.find((i) => i.id === t.invId);
+            if (inv) { inv.qty = Math.max(0, Number(inv.qty) - Number(t.deduct)); inv.updatedAt = new Date().toISOString(); }
+          }
+        });
+        o.resultStatus = 'Approved';
+        o.specimenStatus = 'Completed';
+        o.approvedBy = this.user.name;
+        o.approvedAt = new Date().toISOString();
+        o.updatedAt = o.approvedAt;
+
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('Results approved!');
+        this.render();
+      },
+
+      async sendSms(orderId) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        if (!o) return;
+        const pt = this.state.patients.find((p) => p.id === o.patientId);
+        const phone = this.normalizePhone((pt && pt.phone) || o.patientPhone);
+        if (!phone) return this.toast('Patient phone number missing.', true);
+        o.patientPhone = phone;
+
+        this.toast(`Sending results SMS to +${phone}...`);
+
+        // 1. If Google Apps Script URL is connected, let Apps Script save the report & send the clickable portal link via NextSMS v2
+        if (this.state.webAppUrl && navigator.onLine) {
+          try {
+            const res = await fetch(this.state.webAppUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'SEND_SMS', order: o })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              o.smsSent = true;
+              o.updatedAt = new Date().toISOString();
+              this.saveLocal();
+              this.toast(`Result link sent to +${phone} via NextSMS!`);
+              this.render();
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // 2. Direct NextSMS v2 Link Fallback (works even without Apps Script)
+        const summary = o.tests.map((t) => `${t.code}: ${t.resultValue} (${t.flag})`).join(', ');
+        const msg = this.state.webAppUrl
+          ? `Mkombozi Lab (${o.id}) ${o.patientName}: ${summary} | Report: ${this.state.webAppUrl}?orderId=${encodeURIComponent(o.id)}`
+          : `Mkombozi Lab (${o.id}) ${o.patientName} Results: ${summary}`;
+
+        const directUrl = `${this.NEXTSMS_URL}?token=${encodeURIComponent(this.NEXTSMS_TOKEN)}&from=${encodeURIComponent(this.NEXTSMS_FROM)}&to=${encodeURIComponent(phone)}&text=${encodeURIComponent(msg)}`;
+        await fetch(directUrl, { method: 'GET', mode: 'no-cors' });
+
+        o.smsSent = true;
+        o.updatedAt = new Date().toISOString();
+        this.saveLocal();
+        this.toast(`Results SMS dispatched to +${phone}!`);
+        this.render();
+      },
+
+      openPayModal(orderId) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        const bal = Math.max(0, Number(o.totalAmount) - Number(o.amountPaid || 0));
+        this.openModal(`
+          <div class="modal-top"><h3>Receive Payment — ${o.id}</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.savePayment(event, '${o.id}')">
+            <div class="fg"><label>Method</label><select id="payM"><option>Cash</option><option>Mobile Money</option><option>Bank / POS</option></select></div>
+            <div class="fg"><label>Amount (TZS) *</label><input type="number" id="payA" value="${bal}" min="1" max="${bal}" required /></div>
+            <button type="submit" class="btn btn-teal btn-block">Confirm Payment</button>
+          </form>
+        `);
+      },
+
+      savePayment(e, orderId) {
+        e.preventDefault();
+        const o = this.state.orders.find((x) => x.id === orderId);
+        o.amountPaid = Number(o.amountPaid || 0) + Number(document.getElementById('payA').value);
+        o.paymentMethod = document.getElementById('payM').value;
+        o.paymentStatus = o.amountPaid >= o.totalAmount ? 'Paid' : 'Partial';
+        o.updatedAt = new Date().toISOString();
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('Payment recorded.');
+        this.render();
+      },
+
+      openTestModal() {
+        this.openModal(`
+          <div class="modal-top"><h3>Add Lab Test</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.saveTest(event)">
+            <div class="grid-2">
+              <div class="fg"><label>Code *</label><input id="tcCode" required /></div>
+              <div class="fg"><label>Price (TZS) *</label><input type="number" id="tcPrice" required /></div>
+            </div>
+            <div class="fg"><label>Test Name *</label><input id="tcName" required /></div>
+            <div class="grid-2">
+              <div class="fg"><label>Sample Type *</label><input id="tcSample" value="Whole Blood" required /></div>
+              <div class="fg"><label>Reference Range *</label><input id="tcRef" required /></div>
+            </div>
+            <div class="fg"><label>Unit *</label><input id="tcUnit" required /></div>
+            <button type="submit" class="btn btn-teal btn-block">Save Test</button>
+          </form>
+        `);
+      },
+
+      saveTest(e) {
+        e.preventDefault();
+        this.state.catalogue.push({
+          id: 'TST-' + Date.now().toString().slice(-4),
+          code: document.getElementById('tcCode').value.trim().toUpperCase(),
+          name: document.getElementById('tcName').value.trim(),
+          sample: document.getElementById('tcSample').value.trim(),
+          ref: document.getElementById('tcRef').value.trim(),
+          unit: document.getElementById('tcUnit').value.trim(),
+          price: Number(document.getElementById('tcPrice').value),
+          updatedAt: new Date().toISOString()
+        });
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('Test added.');
+        this.render();
+      },
+
+      openStockModal() {
+        this.openModal(`
+          <div class="modal-top"><h3>Add Inventory Item</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.saveStock(event)">
+            <div class="grid-2">
+              <div class="fg"><label>Code *</label><input id="stCode" required /></div>
+              <div class="fg"><label>Quantity *</label><input type="number" id="stQty" required /></div>
+            </div>
+            <div class="fg"><label>Item Name *</label><input id="stName" required /></div>
+            <div class="grid-2">
+              <div class="fg"><label>Reorder Level *</label><input type="number" id="stMin" value="15" required /></div>
+              <div class="fg"><label>Unit *</label><input id="stUnit" value="Tests" required /></div>
+            </div>
+            <div class="fg"><label>Expiry Date</label><input type="date" id="stExp" /></div>
+            <button type="submit" class="btn btn-teal btn-block">Save Stock</button>
+          </form>
+        `);
+      },
+
+      saveStock(e) {
+        e.preventDefault();
+        this.state.inventory.push({
+          id: 'INV-' + Date.now().toString().slice(-4),
+          code: document.getElementById('stCode').value.trim().toUpperCase(),
+          name: document.getElementById('stName').value.trim(),
+          qty: Number(document.getElementById('stQty').value),
+          reorder: Number(document.getElementById('stMin').value),
+          unit: document.getElementById('stUnit').value.trim(),
+          expiry: document.getElementById('stExp').value,
+          updatedAt: new Date().toISOString()
+        });
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('Stock saved.');
+        this.render();
+      },
+
+      openExpenseModal() {
+        this.openModal(`
+          <div class="modal-top"><h3>Record Expense</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.saveExpense(event)">
+            <div class="grid-2">
+              <div class="fg"><label>Date *</label><input type="date" id="exDate" value="${new Date().toISOString().slice(0,10)}" required /></div>
+              <div class="fg"><label>Category</label><select id="exCat"><option>Reagents</option><option>Salaries</option><option>Utilities</option><option>Rent</option><option>Other</option></select></div>
+            </div>
+            <div class="fg"><label>Description *</label><input id="exDesc" required /></div>
+            <div class="fg"><label>Amount (TZS) *</label><input type="number" id="exAmt" required /></div>
+            <button type="submit" class="btn btn-teal btn-block">Save Expense</button>
+          </form>
+        `);
+      },
+
+      saveExpense(e) {
+        e.preventDefault();
+        this.state.expenses.push({
+          id: 'EXP-' + Date.now().toString().slice(-5),
+          date: document.getElementById('exDate').value,
+          category: document.getElementById('exCat').value,
+          description: document.getElementById('exDesc').value.trim(),
+          amount: Number(document.getElementById('exAmt').value),
+          by: this.user.name,
+          updatedAt: new Date().toISOString()
+        });
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('Expense recorded.');
+        this.render();
+      },
+
+      saveSettings() {
+        this.state.webAppUrl = document.getElementById('cfgUrl').value.trim();
+        this.saveLocal();
+        this.syncNow(false);
+      },
+
+      runPrint(mode, html) {
+        document.getElementById('printSheet').innerHTML = html;
+        document.body.className = mode;
+        const done = () => { document.body.className = ''; window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done);
+        setTimeout(() => window.print(), 50);
+      },
+
+      printA4(orderId) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        this.runPrint('print-a4', `
+          <h2 style="color:#0A2540;border-bottom:2px solid #0A2540;padding-bottom:6px;">${this.state.labName}</h2>
+          <p style="margin:8px 0;"><b>Patient:</b> ${this.esc(o.patientName)} (${o.patientAgeSex}) | <b>Order:</b> ${o.id} | <b>Specimen:</b> ${o.specimenBarcode}</p>
+          <table style="width:100%;border-collapse:collapse;margin:12px 0;">
+            <tr style="background:#0A2540;color:#fff;"><th style="padding:6px;border:1px solid #000;">Test</th><th style="padding:6px;border:1px solid #000;">Result</th><th style="padding:6px;border:1px solid #000;">Flag</th><th style="padding:6px;border:1px solid #000;">Reference</th></tr>
+            ${o.tests.map((t) => `<tr><td style="padding:6px;border:1px solid #000;">${this.esc(t.name)}</td><td style="padding:6px;border:1px solid #000;"><b>${this.esc(t.resultValue)}</b></td><td style="padding:6px;border:1px solid #000;">${this.esc(t.flag)}</td><td style="padding:6px;border:1px solid #000;">${this.esc(t.ref)} ${this.esc(t.unit)}</td></tr>`).join('')}
+          </table>
+          <p><b>Verified By:</b> ${this.esc(o.approvedBy)} (${(o.approvedAt || '').slice(0,16).replace('T',' ')})</p>
+        `);
+      },
+
+      printThermalResult(orderId, size) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        this.runPrint(`print-${size}`, `
+          <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+            <strong>${this.state.labName}</strong><br/>LABORATORY RESULTS
+          </div>
+          <div><b>Order:</b> ${o.id}<br/><b>Patient:</b> ${this.esc(o.patientName)}</div>
+          <hr style="border:none;border-top:1px dashed #000;margin:4px 0;"/>
+          ${o.tests.map((t) => `<div style="margin:4px 0;"><b>${this.esc(t.name)}</b><br/>RESULT: <b>${this.esc(t.resultValue)} (${t.flag})</b><br/>Ref: ${this.esc(t.ref)}</div>`).join('')}
+          <hr style="border:none;border-top:1px dashed #000;margin:4px 0;"/>
+          <div>Verified: ${this.esc(o.approvedBy)}</div>
+        `);
+      },
+
+      printReceipt(orderId, size) {
+        const o = this.state.orders.find((x) => x.id === orderId);
+        this.runPrint(`print-${size}`, `
+          <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+            <strong>${this.state.labName}</strong><br/>PAYMENT RECEIPT
+          </div>
+          <div><b>Receipt:</b> ${o.id}<br/><b>Patient:</b> ${this.esc(o.patientName)}<br/><b>Method:</b> ${this.esc(o.paymentMethod)}</div>
+          <hr style="border:none;border-top:1px dashed #000;margin:4px 0;"/>
+          ${o.tests.map((t) => `<div style="display:flex;justify-content:space-between;"><span>${t.code}</span><span>${Number(t.price).toLocaleString()}</span></div>`).join('')}
+          <hr style="border:none;border-top:1px dashed #000;margin:4px 0;"/>
+          <div><b>TOTAL:</b> ${this.money(o.totalAmount)}<br/><b>PAID:</b> ${this.money(o.amountPaid)}</div>
+        `);
+      },
+
+      toast(msg, isErr = false) {
+        const d = document.createElement('div');
+        d.className = 'toast' + (isErr ? ' err' : '');
+        d.textContent = msg;
+        document.getElementById('toastBox').appendChild(d);
+        setTimeout(() => d.remove(), 3800);
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => LIMS.init());
+  </script>
 </body>
 </html>
