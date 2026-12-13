@@ -144,14 +144,14 @@
         </svg>
         <div>
           <h1 id="authTitle">MKOMBOZI MEDICAL LABORATORY</h1>
-          <p id="connBadge">● Ready</p>
+          <p id="connBadge">● v5 Pure Portal Link</p>
         </div>
       </div>
 
       <!-- One-Step Google Apps Script Link -->
       <div id="setupPanel">
         <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.85rem;">
-          Connect your Google Apps Script Web App URL (<code>.../exec</code>) to sync with Google Sheets and send NextSMS results.
+          Connect your Google Apps Script Web App URL (<code>.../exec</code>) to sync with Google Sheets.
         </p>
         <div class="fg">
           <label>Google Apps Script Web App URL</label>
@@ -195,7 +195,7 @@
       <div class="sidebar-top">
         <div>
           <strong style="font-size:0.95rem;">MKOMBOZI LAB</strong><br/>
-          <small style="color:#5EEAD4;">Single-File LIMS</small>
+          <small style="color:#5EEAD4;">Single-File LIMS v5</small>
         </div>
         <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.2);" onclick="document.getElementById('sidebar').classList.remove('open')">✕</button>
       </div>
@@ -231,7 +231,9 @@
 
   <script>
     const LIMS = {
-      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V4',
+      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V5',
+      // Optional: paste your Google Apps Script /exec URL inside quotes below so every device knows it automatically
+      DEFAULT_WEB_APP_URL: '',
       NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
       NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
       NEXTSMS_FROM: 'LORDFATHER',
@@ -266,11 +268,15 @@
       ],
 
       async init() {
-        const saved = localStorage.getItem(this.STORAGE_KEY);
+        // Carry over saved state from v4 if present
+        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V4');
         if (saved) {
           try {
             this.state = { ...this.state, ...JSON.parse(saved) };
           } catch (e) {}
+        }
+        if (!this.state.webAppUrl && this.DEFAULT_WEB_APP_URL) {
+          this.state.webAppUrl = this.DEFAULT_WEB_APP_URL;
         }
 
         // Check if a patient opened their SMS report link (?report=ORD-...)
@@ -280,7 +286,7 @@
           document.getElementById('authScreen').classList.add('hidden');
           document.getElementById('appShell').classList.add('hidden');
           document.getElementById('patientPortalScreen').classList.remove('hidden');
-          await this.loadPublicPatientReport(reportId, params.get('api'));
+          await this.loadPublicPatientReport(reportId, params.get('d'));
           return;
         }
 
@@ -295,14 +301,22 @@
         }
       },
 
-      async loadPublicPatientReport(orderId, encodedApi) {
+      async loadPublicPatientReport(orderId, encodedData) {
         const portal = document.getElementById('patientPortalBody');
-        let apiUrl = this.state.webAppUrl || '';
-        if (encodedApi) {
-          try { apiUrl = atob(encodedApi); } catch (e) {}
+
+        // 1. If report data is encoded cleanly in ?d= (compact base64 JSON), render immediately on ANY phone even offline!
+        if (encodedData) {
+          try {
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(encodedData))));
+            if (decoded && decoded.id) {
+              this.renderPatientPortalCard(decoded);
+              return;
+            }
+          } catch (e) {}
         }
 
-        // First try fetching live approved report from Google Sheets
+        // 2. Otherwise fetch live approved report from Google Sheets if URL is configured
+        const apiUrl = this.state.webAppUrl || this.DEFAULT_WEB_APP_URL;
         if (apiUrl) {
           try {
             const res = await fetch(apiUrl, {
@@ -318,7 +332,7 @@
           } catch (e) {}
         }
 
-        // Fallback to local device cache if opened on same device
+        // 3. Fallback to local device cache
         const localOrder = (this.state.orders || []).find((o) => o.id === orderId && o.resultStatus === 'Approved');
         if (localOrder) {
           this.renderPatientPortalCard(localOrder);
@@ -329,7 +343,7 @@
           <div style="text-align:center;padding:1.5rem;">
             <h3 style="color:var(--navy);margin-bottom:0.5rem;">Report Not Available Yet</h3>
             <p style="color:var(--muted);font-size:0.9rem;">
-              Order <strong>${this.esc(orderId)}</strong> is either still being processed or not yet synced to the cloud. Please contact ${this.esc(this.state.labName)}.
+              Order <strong>${this.esc(orderId)}</strong> is still awaiting laboratory approval. Please contact ${this.esc(this.state.labName)}.
             </p>
           </div>
         `;
@@ -348,9 +362,9 @@
           </div>
 
           <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:8px;padding:0.85rem;margin-bottom:1rem;font-size:0.9rem;line-height:1.6;">
-            <div><strong>Patient Name:</strong> ${this.esc(r.patientName)} (${this.esc(r.patientId)})</div>
+            <div><strong>Patient Name:</strong> ${this.esc(r.patientName)} (${this.esc(r.patientId || '')})</div>
             <div><strong>Age / Sex:</strong> ${this.esc(r.patientAgeSex || '-')}</div>
-            <div><strong>Order ID:</strong> ${this.esc(r.id)} &nbsp;|&nbsp; <strong>Specimen:</strong> ${this.esc(r.specimenBarcode)}</div>
+            <div><strong>Order ID:</strong> ${this.esc(r.id)} &nbsp;|&nbsp; <strong>Specimen:</strong> ${this.esc(r.specimenBarcode || '')}</div>
           </div>
 
           <div class="table-wrap">
@@ -369,7 +383,7 @@
                     <td><strong>${this.esc(t.name)}</strong></td>
                     <td><strong style="font-size:1rem;color:var(--navy);">${this.esc(t.resultValue)}</strong></td>
                     <td><span class="pill ${t.flag === 'Normal' || t.flag === 'Negative' ? 'pill-ok' : 'pill-warn'}">${this.esc(t.flag)}</span></td>
-                    <td>${this.esc(t.ref)} ${this.esc(t.unit)}</td>
+                    <td>${this.esc(t.ref || '')} ${this.esc(t.unit || '')}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -378,7 +392,7 @@
 
           <div style="margin-top:1.2rem;padding-top:0.85rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;font-size:0.85rem;">
             <div>
-              <strong>Verified By:</strong> ${this.esc(r.approvedBy)}<br/>
+              <strong>Verified By:</strong> ${this.esc(r.approvedBy || '')}<br/>
               <span style="color:var(--muted);">Reported: ${(r.approvedAt || '').slice(0, 16).replace('T', ' ')}</span>
             </div>
             <button class="btn btn-teal no-print" onclick="window.print()">📄 Download / Print PDF</button>
@@ -1033,10 +1047,27 @@
         this.render();
       },
 
-      buildPatientReportLink(orderId) {
+      buildPatientReportLink(o) {
+        // Pure GitHub Pages URL (zero script.google.com in the SMS)
         const base = window.location.origin + window.location.pathname;
-        const apiParam = this.state.webAppUrl ? `&api=${encodeURIComponent(btoa(this.state.webAppUrl))}` : '';
-        return `${base}?report=${encodeURIComponent(orderId)}${apiParam}`;
+        const compactPayload = {
+          id: o.id,
+          specimenBarcode: o.specimenBarcode,
+          patientId: o.patientId,
+          patientName: o.patientName,
+          patientAgeSex: o.patientAgeSex,
+          approvedBy: o.approvedBy,
+          approvedAt: o.approvedAt,
+          tests: (o.tests || []).map((t) => ({
+            name: t.name,
+            resultValue: t.resultValue,
+            flag: t.flag,
+            ref: t.ref,
+            unit: t.unit
+          }))
+        };
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(compactPayload))));
+        return `${base}?report=${encodeURIComponent(o.id)}&d=${encodeURIComponent(encoded)}`;
       },
 
       async sendSms(orderId) {
@@ -1047,21 +1078,19 @@
         if (!phone) return this.toast('Patient phone number missing.', true);
         o.patientPhone = phone;
 
-        const patientLink = this.buildPatientReportLink(o.id);
-        this.toast(`Syncing report & sending link to +${phone}...`);
+        const patientLink = this.buildPatientReportLink(o);
+        this.toast(`Sending patient report link to +${phone}...`);
 
-        // 1. Sync approved order to Google Sheets first so the patient's link loads live data immediately
+        // Sync approved order to Google Sheets in background
         if (this.state.webAppUrl && navigator.onLine) {
-          try {
-            await fetch(this.state.webAppUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'SYNC', items: [{ table: 'orders', record: o }] })
-            });
-          } catch (e) {}
+          fetch(this.state.webAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'SYNC', items: [{ table: 'orders', record: o }] })
+          }).catch(() => {});
         }
 
-        // 2. Send NextSMS v2 link pointing directly to your GitHub Pages Patient Report Portal
+        // Send NextSMS v2 link pointing 100% to your GitHub Pages Patient Report Portal
         const msg = `Mkombozi Medical Lab (${o.id}) - ${o.patientName} Results: ${patientLink}`;
         const directUrl = `${this.NEXTSMS_URL}?token=${encodeURIComponent(this.NEXTSMS_TOKEN)}&from=${encodeURIComponent(this.NEXTSMS_FROM)}&to=${encodeURIComponent(phone)}&text=${encodeURIComponent(msg)}`;
         await fetch(directUrl, { method: 'GET', mode: 'no-cors' });
@@ -1069,7 +1098,7 @@
         o.smsSent = true;
         o.updatedAt = new Date().toISOString();
         this.saveLocal();
-        this.toast(`Patient result link sent to +${phone}!`);
+        this.toast(`Report link sent to +${phone}!`);
         this.render();
       },
 
