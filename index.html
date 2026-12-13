@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>Mkombozi Medical Laboratory — LIMS v9</title>
+  <title>Mkombozi Medical Laboratory — LIMS v10</title>
   <style>
     :root {
       --navy: #0A2540;
@@ -179,7 +179,7 @@
         </svg>
         <div>
           <h1 id="authTitle">MKOMBOZI MEDICAL LABORATORY</h1>
-          <p id="connBadge">● LIMS v9 — Connected to Google Sheets</p>
+          <p id="connBadge">● LIMS v10 — Connected to Google Sheets</p>
         </div>
       </div>
 
@@ -204,7 +204,7 @@
       <div class="sidebar-top">
         <div>
           <strong style="font-size:0.95rem;">MKOMBOZI LAB</strong><br/>
-          <small style="color:#5EEAD4;">LIMS v9</small>
+          <small style="color:#5EEAD4;">LIMS v10</small>
         </div>
         <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.2);" onclick="document.getElementById('sidebar').classList.remove('open')">✕</button>
       </div>
@@ -240,7 +240,7 @@
 
   <script>
     const LIMS = {
-      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V9',
+      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V10',
       DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwbZTW2y11noFPs7xKW62biBiLLhUZLLVxWkaxeGifSOw5EsCa8B3QU8wzGmm8WLESX/exec',
       NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
       NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
@@ -281,7 +281,7 @@
       ],
 
       async init() {
-        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V8') || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V7');
+        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V9') || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V8') || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V7');
         if (saved) {
           try {
             this.state = { ...this.state, ...JSON.parse(saved) };
