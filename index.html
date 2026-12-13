@@ -41,7 +41,7 @@
     .sidebar { width: 255px; background: var(--navy); color: #fff; display: flex; flex-direction: column; flex-shrink: 0; }
     .sidebar-top { padding: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; }
     .nav-list { padding: 0.75rem; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
-    .nav-btn { background: transparent; border: none; color: #CBD5E1; padding: 0.65rem 0.85rem; border-radius: 8px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 0.65rem; font-size: 0.9rem; font-weight: 500; }
+    .nav-btn { background: transparent; border: none; color: #CBD5E1; padding: 0.65rem 0.85rem; border-radius: 8px; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; font-size: 0.9rem; font-weight: 500; }
     .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
     .nav-btn.active { background: var(--teal); color: #fff; font-weight: 600; }
     .sidebar-foot { padding: 1rem; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.82rem; }
@@ -161,7 +161,7 @@
     </div>
   </div>
 
-  <!-- AUTHENTICATION / SETUP SCREEN -->
+  <!-- AUTHENTICATION SCREEN -->
   <div id="authScreen" class="auth-wrap">
     <div class="auth-card">
       <div class="brand-head">
@@ -174,12 +174,12 @@
         </svg>
         <div>
           <h1 id="authTitle">MKOMBOZI MEDICAL LABORATORY</h1>
-          <p id="connBadge">● LIMS v7 — Role & Booking Ready</p>
+          <p id="connBadge">● LIMS v7 — Connected to Google Sheets</p>
         </div>
       </div>
 
       <!-- One-Step Google Apps Script Link -->
-      <div id="setupPanel">
+      <div id="setupPanel" class="hidden">
         <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.85rem;">
           Connect your Google Apps Script Web App URL (<code>.../exec</code>) to sync with Google Sheets.
         </p>
@@ -193,8 +193,8 @@
         </div>
       </div>
 
-      <!-- Staff Login (No Role Dropdown — Automatic Role Detection) -->
-      <form id="loginPanel" class="hidden" onsubmit="LIMS.handleLogin(event)">
+      <!-- Staff Login -->
+      <form id="loginPanel" onsubmit="LIMS.handleLogin(event)">
         <div class="fg">
           <label>Username</label>
           <input type="text" id="loginUser" placeholder="Enter your username" required />
@@ -204,9 +204,6 @@
           <input type="password" id="loginPass" placeholder="Enter your password" required />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
-        <div style="margin-top:0.75rem;text-align:center;">
-          <button type="button" class="btn btn-sm btn-outline" onclick="LIMS.showSetup()">Change Google Sheet URL</button>
-        </div>
       </form>
     </div>
   </div>
@@ -254,13 +251,13 @@
   <script>
     const LIMS = {
       STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V7',
-      DEFAULT_WEB_APP_URL: '',
+      DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwbZTW2y11noFPs7xKW62biBiLLhUZLLVxWkaxeGifSOw5EsCa8B3QU8wzGmm8WLESX/exec',
       NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
       NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
       NEXTSMS_FROM: 'LORDFATHER',
 
       state: {
-        webAppUrl: '',
+        webAppUrl: 'https://script.google.com/macros/s/AKfycbwbZTW2y11noFPs7xKW62biBiLLhUZLLVxWkaxeGifSOw5EsCa8B3QU8wzGmm8WLESX/exec',
         labName: 'MKOMBOZI MEDICAL LABORATORY',
         labAddress: 'Ipogolo, Iringa, Tanzania',
         users: [],
@@ -274,6 +271,7 @@
       },
       user: null,
       view: 'dashboard',
+      pollTimer: null,
 
       MENUS: [
         { id: 'dashboard', label: 'Dashboard', icon: '📊', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
@@ -292,13 +290,13 @@
       ],
 
       async init() {
-        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V6');
+        const saved = localStorage.getItem(this.STORAGE_KEY);
         if (saved) {
           try {
             this.state = { ...this.state, ...JSON.parse(saved) };
           } catch (e) {}
         }
-        if (!this.state.webAppUrl && this.DEFAULT_WEB_APP_URL) {
+        if (!this.state.webAppUrl) {
           this.state.webAppUrl = this.DEFAULT_WEB_APP_URL;
         }
 
@@ -315,12 +313,8 @@
         if (!this.state.users || this.state.users.length === 0) {
           this.seedDefaults();
         }
-        if (this.state.webAppUrl) {
-          document.getElementById('setupUrlInput').value = this.state.webAppUrl;
-          document.getElementById('setupPanel').classList.add('hidden');
-          document.getElementById('loginPanel').classList.remove('hidden');
-          this.syncNow(true);
-        }
+        document.getElementById('setupUrlInput').value = this.state.webAppUrl;
+        this.syncNow(true);
       },
 
       async loadPublicPatientReport(orderId, encodedData) {
@@ -462,7 +456,7 @@
       startOfflineDemo() {
         document.getElementById('setupPanel').classList.add('hidden');
         document.getElementById('loginPanel').classList.remove('hidden');
-        this.toast('Offline Mode active. Sign in with admin / admin123.');
+        this.toast('Offline Mode active.');
       },
 
       async connectSheet() {
@@ -480,7 +474,7 @@
       async syncNow(silent = false) {
         if (!this.state.webAppUrl || !navigator.onLine) return;
         const pill = document.getElementById('syncPill');
-        if (pill) { pill.textContent = 'Syncing...'; pill.className = 'pill pill-warn'; }
+        if (pill && !silent) { pill.textContent = 'Syncing...'; pill.className = 'pill pill-warn'; }
 
         try {
           const items = [];
@@ -514,14 +508,16 @@
 
           if (pill) { pill.textContent = 'Synced ✓'; pill.className = 'pill pill-ok'; }
           if (!silent) this.toast('Synced with Google Sheets!');
-          if (this.user) this.render();
+          if (this.user) {
+            this.buildMenu();
+            if (this.view !== 'orders') this.render();
+          }
         } catch (err) {
           if (pill) { pill.textContent = 'Offline / Retry'; pill.className = 'pill pill-bad'; }
           if (!silent) this.toast('Sync notice: ' + err.message, true);
         }
       },
 
-      // Feature 4: Automatic Role Detection via Username & Password only
       handleLogin(e) {
         e.preventDefault();
         const uname = document.getElementById('loginUser').value.trim().toLowerCase();
@@ -540,19 +536,29 @@
 
         this.buildMenu();
         this.go('dashboard');
+        this.syncNow(true);
+        if (this.pollTimer) clearInterval(this.pollTimer);
+        this.pollTimer = setInterval(() => this.syncNow(true), 30000);
       },
 
       logout() {
         this.user = null;
+        if (this.pollTimer) clearInterval(this.pollTimer);
         document.getElementById('appShell').classList.add('hidden');
         document.getElementById('authScreen').classList.remove('hidden');
       },
 
       buildMenu() {
         const nav = document.getElementById('navMenu');
+        const pendingBookings = (this.state.bookings || []).filter((b) => b.status === 'Pending').length;
         nav.innerHTML = this.MENUS
           .filter((m) => m.roles.includes(this.user.role))
-          .map((m) => `<button class="nav-btn" data-id="${m.id}" onclick="LIMS.go('${m.id}')">${m.icon} ${m.label}</button>`)
+          .map((m) => {
+            const badge = m.id === 'bookings' && pendingBookings > 0
+              ? `<span class="pill pill-warn" style="padding:0.1rem 0.45rem;">${pendingBookings}</span>`
+              : '';
+            return `<button class="nav-btn ${this.view === m.id ? 'active' : ''}" data-id="${m.id}" onclick="LIMS.go('${m.id}')"><span>${m.icon} ${m.label}</span>${badge}</button>`;
+          })
           .join('');
       },
 
@@ -575,7 +581,6 @@
         return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       },
 
-      // Feature 7: One-Click Customer Database CSV Export (Name, Phone, Address)
       downloadCustomerCsv() {
         if (this.user.role !== 'Super Admin' && this.user.role !== 'Owner') {
           return this.toast('Access denied.', true);
@@ -612,7 +617,6 @@
         if (this.view === 'dashboard') {
           const today = new Date().toISOString().slice(0, 10);
           const rev = this.state.orders.filter((o) => (o.createdAt || '').startsWith(today)).reduce((s, o) => s + Number(o.amountPaid || 0), 0);
-          const exp = this.state.expenses.filter((e) => e.date === today).reduce((s, e) => s + Number(e.amount || 0), 0);
           const pending = this.state.orders.filter((o) => o.resultStatus !== 'Approved').length;
           const pendingBookings = (this.state.bookings || []).filter((b) => b.status === 'Pending').length;
           const lowStock = this.state.inventory.filter((i) => Number(i.qty) <= Number(i.reorder)).length;
@@ -654,15 +658,14 @@
           `;
         }
 
-        // Feature 8: Appointments / Bookings Tab
         else if (this.view === 'bookings') {
           const list = [...(this.state.bookings || [])].reverse();
           box.innerHTML = `
             <div class="card">
               <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
                 <div>
-                  <strong>Customer Appointments (from Online Booking Portal)</strong><br/>
-                  <small style="color:var(--muted);">SMS alerts automatically notify +255713650634 when customers book.</small>
+                  <strong>Customer Appointments (Online Booking Portal)</strong><br/>
+                  <small style="color:var(--muted);">Auto-syncs every 30 seconds. SMS alerts notify +255713650634 upon booking.</small>
                 </div>
                 <button class="btn btn-sm btn-teal" onclick="LIMS.syncNow()">↻ Refresh Bookings</button>
               </div>
@@ -743,7 +746,7 @@
                   <label>Select Tests *</label>
                   ${this.state.catalogue.map((t) => `
                     <label class="check-box">
-                      <input type="checkbox" class="ord-cb" value="${t.id}" data-price="${t.price}" onchange="LIMS.calcOrderSum()" />
+                      <input type="checkbox" class="ord-cb" value="${t.id}" data-code="${t.code}" data-price="${t.price}" onchange="LIMS.calcOrderSum()" />
                       <span><strong>${t.code}</strong> — ${this.esc(t.name)} (${this.money(t.price)})</span>
                     </label>
                   `).join('')}
@@ -934,7 +937,6 @@
           `;
         }
 
-        // Feature 3: Owner & Super Admin Financial Reports + PDF Download
         else if (this.view === 'finance') {
           const fromVal = document.getElementById('finFrom')?.value || '';
           const toVal = document.getElementById('finTo')?.value || '';
@@ -976,7 +978,6 @@
           `;
         }
 
-        // Feature 2 & 5: Role-Based User Creation & Password Reset (Synced to Google Sheet 'users' tab)
         else if (this.view === 'users') {
           const visibleUsers = isSuper
             ? this.state.users
@@ -1016,7 +1017,6 @@
           `;
         }
 
-        // Feature 6: Super Admin Only Settings & One-Click Database Reset
         else if (this.view === 'settings') {
           if (!isSuper) return this.go('dashboard');
           box.innerHTML = `
@@ -1055,7 +1055,6 @@
         document.getElementById('modalBg').classList.add('hidden');
       },
 
-      // Feature 2: Create User Modal (Role restricted for Owner)
       openUserModal() {
         const isSuper = this.user.role === 'Super Admin';
         this.openModal(`
@@ -1143,7 +1142,6 @@
         this.render();
       },
 
-      // Feature 6: Super Admin Database Reset
       async resetDatabase() {
         if (this.user.role !== 'Super Admin') return;
         if (!confirm('Are you sure you want to permanently clear all patients, orders, stock, expenses, and bookings?')) return;
@@ -1169,7 +1167,6 @@
         this.render();
       },
 
-      // Feature 8: Convert Booking into Registered Patient & Order
       attendBooking(bookingId) {
         const b = (this.state.bookings || []).find((x) => x.id === bookingId);
         if (!b) return;
@@ -1191,17 +1188,27 @@
           this.state.patients.push(pt);
         }
 
+        const requestedCodes = (b.tests || []).map((t) => String(t.code || '').toUpperCase());
+
         b.status = 'Attended';
         b.updatedAt = now;
         this.saveLocal();
         this.syncNow(true);
-        this.toast(`Customer ${pt.fullName} ready — select tests to complete order.`);
+        this.buildMenu();
+        this.toast(`Customer ${pt.fullName} ready — verify selected tests and create order.`);
         this.go('orders');
+
         setTimeout(() => {
           const sel = document.getElementById('ordPtId');
           if (sel) sel.value = pt.id;
           const notes = document.getElementById('ordNotes');
           if (notes && b.notes) notes.value = b.notes;
+          document.querySelectorAll('.ord-cb').forEach((cb) => {
+            if (requestedCodes.includes(String(cb.dataset.code || '').toUpperCase())) {
+              cb.checked = true;
+            }
+          });
+          this.calcOrderSum();
         }, 60);
       },
 
@@ -1244,7 +1251,8 @@
       calcOrderSum() {
         let sum = 0;
         document.querySelectorAll('.ord-cb:checked').forEach((c) => sum += Number(c.dataset.price || 0));
-        document.getElementById('ordSumDisplay').textContent = this.money(sum);
+        const disp = document.getElementById('ordSumDisplay');
+        if (disp) disp.textContent = this.money(sum);
       },
 
       createOrder(e) {
@@ -1464,7 +1472,6 @@
         this.render();
       },
 
-      // Feature 1: Bi-directional Stock Code <-> Item Name Auto-Fetch
       openStockModal() {
         const codesList = this.state.inventory.map((i) => `<option value="${this.esc(i.code)}">${this.esc(i.name)}</option>`).join('');
         const namesList = this.state.inventory.map((i) => `<option value="${this.esc(i.name)}">${this.esc(i.code)}</option>`).join('');
@@ -1616,7 +1623,6 @@
         setTimeout(() => window.print(), 60);
       },
 
-      // Feature 3: Printable / Downloadable Financial Progress Report PDF
       printFinancialReportPdf() {
         const fromVal = document.getElementById('finFrom')?.value || 'All Time';
         const toVal = document.getElementById('finTo')?.value || 'Present';
