@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A2540" />
+  <title>Mkombozi Medical Laboratory Management System</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <div id="globalLoader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loaderMessage">Synchronizing laboratory data...</p>
+  </div>
+
+  <!-- ==================== 1 & 2. AUTH & FIRST-TIME URL SETUP ==================== -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 3h6M10 3v5.5L4.5 18A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3L14 8.5V3" />
+            <path d="M7.5 14h9" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="authLabName">MKOMBOZI MEDICAL LAB</h1>
+          <p class="subtitle">Laboratory Information & Management System</p>
+        </div>
+      </div>
+
+      <!-- Module 2: First-time Google Sheets Web App URL Configuration -->
+      <div id="initialSetupBox" class="setup-box hidden">
+        <div class="setup-badge">Initial Device Configuration</div>
+        <h2>Connect Cloud Database</h2>
+        <p class="muted-text">
+          Enter your Google Apps Script Web App URL once to link this device.
+          Once verified and synchronized, this configuration step will permanently disappear.
+        </p>
+        <form id="setupForm">
+          <div class="form-group">
+            <label for="webAppUrlInput">Google Sheets Web App URL *</label>
+            <input
+              type="url"
+              id="webAppUrlInput"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="setupSecretInput">Laboratory Provisioning Key *</label>
+            <input
+              type="password"
+              id="setupSecretInput"
+              placeholder="Enter provisioning secret"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-teal btn-block">
+            Verify & Synchronize Cloud Database
+          </button>
+        </form>
+        <div class="divider-text"><span>OR PREVIEW OFFLINE</span></div>
+        <button type="button" class="btn btn-outline btn-block" id="demoSeedBtn">
+          Launch Offline Preview Mode (Seed Sample Lab Data)
+        </button>
+      </div>
+
+      <!-- Module 1: Login Box with Three User Roles -->
+      <div id="loginBox" class="login-box">
+        <h2>Staff Sign In</h2>
+        <p class="muted-text">Role-based authenticated laboratory access</p>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginRole">Select Role</label>
+            <select id="loginRole" required>
+              <option value="Laboratory Technician">Laboratory Technician</option>
+              <option value="Owner">Owner</option>
+              <option value="Super Admin">Super Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="loginUsername">Username</label>
+            <input type="text" id="loginUsername" placeholder="admin, owner, or tech1" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password / PIN</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+        <div class="auth-footer">
+          <span id="authConnectionStatus" class="status-pill online">● Online</span>
+          <small class="muted-text">Preview Logins: admin / admin123 | owner / owner123 | tech1 / tech123</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="appShell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-mini">
+          <span class="brand-icon">⚗️</span>
+          <div>
+            <strong id="sidebarLabName">MKOMBOZI LAB</strong>
+            <small id="sidebarLabTagline">Diagnostic Precision</small>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="userAvatar">SA</div>
+          <div class="user-meta">
+            <strong id="currentUserName">User</strong>
+            <span id="currentUserRole" class="role-badge">Role</span>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline-light btn-sm btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+          <h2 id="pageTitle">Executive Dashboard</h2>
+        </div>
+
+        <div class="topbar-right">
+          <button id="alertBellBtn" class="icon-btn badge-btn" title="Low-Stock & Expiry Alerts">
+            🔔 <span id="alertCountBadge" class="badge hidden">0</span>
+          </button>
+
+          <div class="sync-widget">
+            <span id="networkIndicator" class="status-pill online">● Online</span>
+            <button id="syncNowBtn" class="btn btn-teal btn-sm" title="Synchronize Offline Queue">
+              ↻ Sync (<span id="pendingSyncCount">0</span>)
+            </button>
+          </div>
+
+          <button id="installPwaBtn" class="btn btn-primary btn-sm hidden">⬇ Install App</button>
+        </div>
+      </header>
+
+      <main id="viewContainer" class="view-container">
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Revenue vs Expenditure (7 Days)</h3>
+                <span class="pill pill-teal">Teal: Revenue | Navy: Expense</span>
+              </div>
+              <div id="revenueChartContainer" class="bar-chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Low-Stock & Expiry Notifications</h3>
+                <button class="btn btn-sm btn-outline" onclick="App.navigate('inventory')">Manage Stock</button>
+              </div>
+              <div id="dashboardAlertsList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Laboratory Orders</h3>
+              <button class="btn btn-sm btn-primary" onclick="App.navigate('patients')">+ Register / Order</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Patient</th>
+                    <th>Tests</th>
+                    <th>Specimen</th>
+                    <th>Results</th>
+                    <th>Payment</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="recentOrdersTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PATIENTS & HISTORY -->
+        <section id="view-patients" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="patientSearchInput" class="search-input" placeholder="Search Patient ID, Name, or Phone..." />
+            <button class="btn btn-primary" id="openNewPatientModalBtn">+ Register New Patient</button>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Patient ID</th>
+                    <th>Full Name</th>
+                    <th>Age / Sex</th>
+                    <th>Mobile (NextSMS)</th>
+                    <th>Visits</th>
+                    <th>Registered</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="patientsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- CLINICAL ASSESSMENT & TEST RECOMMENDATIONS -->
+        <section id="view-clinical" class="view hidden">
+          <div class="grid-2-asymmetric">
+            <div class="card">
+              <div class="card-header">
+                <h3>Clinical Assessment & Test Request</h3>
+              </div>
+              <form id="clinicalOrderForm">
+                <div class="form-group">
+                  <label for="orderPatientSelect">Select Patient *</label>
+                  <select id="orderPatientSelect" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="clinicalSymptoms">Presenting Symptoms & Clinical Findings</label>
+                  <textarea id="clinicalSymptoms" rows="3" placeholder="Type symptoms (e.g. fever, chills, fatigue, dysuria, thirst) for smart panel recommendations..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Recommended Diagnostic Tests</label>
+                  <div id="recommendedTestsChips" class="chip-container">
+                    <span class="muted-text">Enter symptoms above to trigger recommendations...</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Laboratory Test Catalogue *</label>
+                  <div id="orderTestsChecklist" class="checklist-grid"></div>
+                </div>
+                <div class="order-summary-bar">
+                  <div>
+                    <span>Total Charge:</span>
+                    <strong id="orderTotalDisplay">0 TZS</strong>
+                  </div>
+                  <button type="submit" class="btn btn-teal">Submit Request & Generate Specimen ID</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Patient Longitudinal History</h3>
+              </div>
+              <div id="selectedPatientHistoryBox">
+                <p class="muted-text">Choose a patient to review prior visits and approved results.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SPECIMEN COLLECTION & TRACKING -->
+        <section id="view-specimens" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="specimenSearchInput" class="search-input" placeholder="Search Specimen Barcode, Order ID, or Patient..." />
+            <select id="specimenStatusFilter" class="filter-select">
+              <option value="ALL">All Specimen Stages</option>
+              <option value="Pending Collection">Pending Collection</option>
+              <option value="Collected">Collected</option>
+              <option value="In Analysis">In Analysis</option>
+              <option value="Completed">Completed</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Specimen Barcode</th>
+                    <th>Order ID</th>
+                    <th>Patient</th>
+                    <th>Sample Type</th>
+                    <th>Collection Log</th>
+                    <th>Current Stage</th>
+                    <th>Update Stage</th>
+                  </tr>
+                </thead>
+                <tbody id="specimensTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LABORATORY RESULTS, PDF & NEXTSMS -->
+        <section id="view-results" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="resultsSearchInput" class="search-input" placeholder="Search Order ID or Patient Name..." />
+            <select id="resultsStatusFilter" class="filter-select">
+              <option value="ALL">All Result Statuses</option>
+              <option value="Pending Entry">Pending Entry</option>
+              <option value="Draft Saved">Draft Saved</option>
+              <option value="Approved">Approved</option>
+            </select>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Patient</th>
+                    <th>Requested Tests</th>
+                    <th>Status</th>
+                    <th>Approved By</th>
+                    <th>Actions (PDF / Thermal / NextSMS)</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TEST CATALOGUE & PRICING -->
+        <section id="view-catalogue" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="catalogueSearchInput" class="search-input" placeholder="Search test code, name, or department..." />
+            <button class="btn btn-primary" id="openNewTestModalBtn">+ Add New Test</button>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Test Name</th>
+                    <th>Department</th>
+                    <th>Sample</th>
+                    <th>Reference Range</th>
+                    <th>Price (TZS)</th>
+                    <th>Linked Reagent</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="catalogueTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAYMENTS & THERMAL RECEIPTS -->
+        <section id="view-billing" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="billingSearchInput" class="search-input" placeholder="Search Receipt / Order ID or Patient..." />
+            <select id="paymentFilterSelect" class="filter-select">
+              <option value="ALL">All Payment States</option>
+              <option value="Unpaid">Unpaid</option>
+              <option value="Partial">Partial</option>
+              <option value="Paid">Paid</option>
+            </select>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Receipt ID</th>
+                    <th>Date</th>
+                    <th>Patient</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Channel</th>
+                    <th>Status</th>
+                    <th>Actions (Pay / 58mm / 80mm)</th>
+                  </tr>
+                </thead>
+                <tbody id="billingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- INVENTORY & AUTO-STOCK DEDUCTIONS -->
+        <section id="view-inventory" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="inventorySearchInput" class="search-input" placeholder="Search reagent, consumable, or batch..." />
+            <button class="btn btn-primary" id="openNewStockModalBtn">+ Add / Restock Item</button>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Reagent / Item</th>
+                    <th>Category</th>
+                    <th>Available Stock</th>
+                    <th>Min Threshold</th>
+                    <th>Batch & Expiry</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- BUSINESS EXPENSES -->
+        <section id="view-expenses" class="view hidden">
+          <div class="toolbar">
+            <input type="search" id="expenseSearchInput" class="search-input" placeholder="Search expense category or description..." />
+            <button class="btn btn-primary" id="openNewExpenseModalBtn">+ Record Expense</button>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Voucher ID</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                    <th>Recorded By</th>
+                  </tr>
+                </thead>
+                <tbody id="expensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- FINANCIAL REPORTS & P&L DASHBOARD -->
+        <section id="view-finance" class="view hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3>Financial Statement Period</h3>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-outline period-btn active" data-period="daily">Daily</button>
+                <button class="btn btn-sm btn-outline period-btn" data-period="weekly">Weekly</button>
+                <button class="btn btn-sm btn-outline period-btn" data-period="monthly">Monthly</button>
+                <button class="btn btn-sm btn-outline period-btn" data-period="custom">Custom</button>
+              </div>
+            </div>
+            <div id="customDateRangeBar" class="toolbar hidden">
+              <label>Start Date: <input type="date" id="financeStartDate" /></label>
+              <label>End Date: <input type="date" id="financeEndDate" /></label>
+              <button class="btn btn-teal btn-sm" id="applyCustomFinanceBtn">Apply Range</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="financeKpis"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><h3>Collections by Payment Method</h3></div>
+              <div id="paymentBreakdownBox"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Expenses by Category</h3></div>
+              <div id="expenseBreakdownBox"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Profit & Loss Statement</h3>
+              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print Statement</button>
+            </div>
+            <div id="pnlStatementTable"></div>
+          </div>
+        </section>
+
+        <!-- USER MANAGEMENT & AUDIT LOGS -->
+        <section id="view-users" class="view hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Staff Accounts & Roles</h3>
+                <button class="btn btn-primary btn-sm" id="openNewUserModalBtn">+ Add Staff User</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Username</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="usersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Security & Activity Audit Logs</h3>
+              </div>
+              <div class="table-responsive max-h-450">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Staff</th>
+                      <th>Event</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody id="auditLogsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SUPER ADMIN CONNECTIVITY & MAINTENANCE -->
+        <section id="view-admin" class="view hidden">
+          <div class="kpi-grid" id="adminSystemKpis"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>White-Label & Google Sheets Endpoint Settings</h3>
+              </div>
+              <form id="adminConfigForm">
+                <div class="form-group">
+                  <label for="cfgLabName">Laboratory Name</label>
+                  <input type="text" id="cfgLabName" required />
+                </div>
+                <div class="form-group">
+                  <label for="cfgLabAddress">Address & Phone Line</label>
+                  <input type="text" id="cfgLabAddress" required />
+                </div>
+                <div class="form-group">
+                  <label for="cfgCurrency">Currency Symbol</label>
+                  <input type="text" id="cfgCurrency" value="TZS" required />
+                </div>
+                <div class="form-group">
+                  <label for="cfgWebAppUrl">Google Apps Script Web App URL</label>
+                  <input type="url" id="cfgWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="btn-group">
+                  <button type="submit" class="btn btn-primary">Save Configuration</button>
+                  <button type="button" class="btn btn-teal" id="testCloudPingBtn">Test Cloud Sync</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Offline Queue & Database Maintenance</h3>
+              </div>
+              <p class="muted-text">
+                Unsynchronized transactions are protected in IndexedDB and automatically pushed when connectivity returns.
+              </p>
+              <div class="btn-group-vertical">
+                <button class="btn btn-teal" id="forceFullSyncBtn">↻ Force Full Cloud Reconciliation</button>
+                <button class="btn btn-outline" id="exportBackupBtn">⬇ Export Local Database Backup (JSON)</button>
+                <button class="btn btn-danger-outline" id="clearSyncedQueueBtn">🧹 Purge Already-Synced Queue Logs</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card" id="modalContent"></div>
+  </div>
+
+  <!-- DEDICATED PRINT CONTAINER -->
+  <div id="printArea" class="print-area"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
