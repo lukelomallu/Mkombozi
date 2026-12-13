@@ -1,6 +1,6 @@
 /**
  * MKOMBOZI MEDICAL LABORATORY MANAGEMENT SYSTEM (MMLMS)
- * GitHub Pages Ready, Offline-First PWA (IndexedDB + Google Sheets + NextSMS v2 Proxy)
+ * GitHub Pages Ready, Offline-First PWA (IndexedDB + Google Sheets + NextSMS v2 Link)
  */
 
 const DEFAULT_CONFIG = {
@@ -163,6 +163,14 @@ const App = {
     }
   },
 
+  normalizePhone(rawPhone) {
+    let digits = String(rawPhone || '').replace(/\D/g, '');
+    if (digits.startsWith('0') && digits.length === 10) {
+      digits = '255' + digits.slice(1);
+    }
+    return digits;
+  },
+
   async verifyAndSaveWebAppUrl(url, secretKey) {
     this.showLoader('Verifying Google Sheets Web App URL & syncing master records...');
     try {
@@ -241,7 +249,7 @@ const App = {
       fullName: 'Baraka Mwalimu',
       age: 34,
       sex: 'Male',
-      phone: '255712345678',
+      phone: '255767679553',
       address: 'Ipogolo, Iringa',
       createdAt: new Date().toISOString()
     };
@@ -590,7 +598,7 @@ const App = {
           <td><strong>${p.id}</strong></td>
           <td>${this.escape(p.fullName)}</td>
           <td>${p.age} yrs / ${p.sex}</td>
-          <td>+${this.escape(p.phone)}</td>
+          <td>+${this.escape(this.normalizePhone(p.phone))}</td>
           <td><span class="pill pill-teal">${visitCount} visits</span></td>
           <td>${(p.createdAt || '').slice(0, 10)}</td>
           <td>
@@ -629,8 +637,8 @@ const App = {
           </div>
         </div>
         <div class="form-group">
-          <label>Mobile Phone (International Format for NextSMS) *</label>
-          <input type="tel" id="ptPhone" required placeholder="255712345678" />
+          <label>Mobile Phone (e.g. 255767679553 or 0767679553) *</label>
+          <input type="tel" id="ptPhone" required placeholder="255767679553" />
         </div>
         <div class="form-group">
           <label>Residence / Address</label>
@@ -647,7 +655,7 @@ const App = {
         fullName: document.getElementById('ptName').value.trim(),
         age: Number(document.getElementById('ptAge').value),
         sex: document.getElementById('ptSex').value,
-        phone: document.getElementById('ptPhone').value.trim().replace(/^\+/, ''),
+        phone: this.normalizePhone(document.getElementById('ptPhone').value),
         address: document.getElementById('ptAddress').value.trim(),
         createdAt: new Date().toISOString()
       };
@@ -671,7 +679,7 @@ const App = {
         <h3>Medical & Lab History: ${this.escape(patient.fullName)} (${patient.id})</h3>
         <button class="icon-btn" onclick="App.closeModal()">✕</button>
       </div>
-      <p><strong>Age/Sex:</strong> ${patient.age}y / ${patient.sex} | <strong>Phone:</strong> +${patient.phone}</p>
+      <p><strong>Age/Sex:</strong> ${patient.age}y / ${patient.sex} | <strong>Phone:</strong> +${this.normalizePhone(patient.phone)}</p>
       <hr style="margin:0.8rem 0;border-color:#E2E8F0;" />
       ${ptOrders.length ? ptOrders.map((o) => `
         <div class="card" style="box-shadow:none;background:#F8FAFC;">
@@ -774,7 +782,7 @@ const App = {
         specimenBarcode,
         patientId: patient.id,
         patientName: patient.fullName,
-        patientPhone: patient.phone,
+        patientPhone: this.normalizePhone(patient.phone),
         patientAgeSex: `${patient.age}y / ${patient.sex}`,
         clinicalNotes: symptomsInput.value.trim(),
         tests: selectedTests,
@@ -894,7 +902,7 @@ const App = {
     document.getElementById('resultsTableBody').innerHTML = filtered.map((o) => `
       <tr>
         <td><strong>${o.id}</strong><br><small class="muted-text">${o.specimenBarcode}</small></td>
-        <td>${this.escape(o.patientName)}<br><small class="muted-text">+${o.patientPhone}</small></td>
+        <td>${this.escape(o.patientName)}<br><small class="muted-text">+${this.normalizePhone(o.patientPhone)}</small></td>
         <td>${o.tests.map((t) => t.name).join('<br>')}</td>
         <td><span class="pill ${o.resultStatus === 'Approved' ? 'pill-success' : 'pill-warning'}">${o.resultStatus}</span></td>
         <td>${o.approvedBy ? `${this.escape(o.approvedBy)}<br><small class="muted-text">${o.approvedAt.slice(0, 10)}</small>` : '-'}</td>
@@ -1000,7 +1008,6 @@ const App = {
     };
   },
 
-  /* ==================== MICROSCOPE LOGO & ZERO-BLANK-FEED PRINTING ==================== */
   getMicroscopeSvg(size = 28, darkInk = false) {
     const primary = darkInk ? '#0A2540' : '#FFFFFF';
     const accent = '#0D9488';
@@ -1178,14 +1185,22 @@ const App = {
     const order = await this.db.get('orders', orderId);
     if (!order) return;
 
+    // Always pull the latest patient phone number from the patient profile
+    const patient = await this.db.get('patients', order.patientId);
+    const resolvedPhone = this.normalizePhone((patient && patient.phone) || order.patientPhone);
+    if (!resolvedPhone) {
+      return this.toast('Patient phone number is missing. Update the patient profile first.', true);
+    }
+    order.patientPhone = resolvedPhone;
+
     if (!cloudCfg || !cloudCfg.webAppUrl) {
-      return this.toast('Connect your Google Sheets Web App URL in Super Admin Control to send live NextSMS.', true);
+      return this.toast('Connect your Google Sheets Web App URL in Super Admin Control to send NextSMS.', true);
     }
     if (!navigator.onLine) {
       return this.toast('Internet connection required to dispatch NextSMS.', true);
     }
 
-    this.showLoader('Generating secure tokenized report link & sending via NextSMS...');
+    this.showLoader(`Sending result link to +${resolvedPhone} via NextSMS...`);
     try {
       const res = await fetch(cloudCfg.webAppUrl, {
         method: 'POST',
@@ -1202,8 +1217,8 @@ const App = {
       order.smsSent = true;
       order.smsSentAt = new Date().toISOString();
       await this.saveRecord('orders', order);
-      await this.logAudit('NEXTSMS_SENT', `Sent secure PDF link to +${order.patientPhone} for ${order.id}`);
-      this.toast(`Secure report link sent to +${order.patientPhone} via NextSMS!`);
+      await this.logAudit('NEXTSMS_SENT', `Sent result link to +${resolvedPhone} for ${order.id}`);
+      this.toast(`Result link sent to +${resolvedPhone} via NextSMS!`);
       this.renderResults();
     } catch (err) {
       this.toast('SMS Error: ' + err.message, true);
