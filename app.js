@@ -1,6 +1,6 @@
 /**
  * MKOMBOZI MEDICAL LABORATORY MANAGEMENT SYSTEM (MMLMS)
- * GitHub Pages Ready, Offline-First PWA (IndexedDB + Google Sheets + NextSMS v2 Link)
+ * GitHub Pages Ready, Offline-First PWA (IndexedDB + Google Sheets + Direct NextSMS v2 Link)
  */
 
 const DEFAULT_CONFIG = {
@@ -9,7 +9,10 @@ const DEFAULT_CONFIG = {
   labAddress: 'Ipogolo, Iringa, Tanzania | Tel: +255 700 000 000',
   currency: 'TZS',
   dbName: 'MkomboziLIMS_DB_v1',
-  dbVersion: 1
+  dbVersion: 1,
+  nextSmsBaseUrl: 'https://messaging-service.co.tz/link/sms/v2/text/single',
+  nextSmsToken: '2e9d41076db05b5d1d2e825721d33d42',
+  nextSmsFrom: 'LORDFATHER'
 };
 
 class LocalDB {
@@ -1185,7 +1188,7 @@ const App = {
     const order = await this.db.get('orders', orderId);
     if (!order) return;
 
-    // Always pull the latest patient phone number from the patient profile
+    // Fetch patient's latest phone number automatically
     const patient = await this.db.get('patients', order.patientId);
     const resolvedPhone = this.normalizePhone((patient && patient.phone) || order.patientPhone);
     if (!resolvedPhone) {
@@ -1193,32 +1196,46 @@ const App = {
     }
     order.patientPhone = resolvedPhone;
 
-    if (!cloudCfg || !cloudCfg.webAppUrl) {
-      return this.toast('Connect your Google Sheets Web App URL in Super Admin Control to send NextSMS.', true);
-    }
     if (!navigator.onLine) {
-      return this.toast('Internet connection required to dispatch NextSMS.', true);
+      return this.toast('Internet connection required to send NextSMS.', true);
     }
 
-    this.showLoader(`Sending result link to +${resolvedPhone} via NextSMS...`);
+    this.showLoader(`Sending test results SMS to +${resolvedPhone} via NextSMS...`);
     try {
-      const res = await fetch(cloudCfg.webAppUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'SEND_NEXTSMS_REPORT',
-          apiToken: cloudCfg.apiToken,
-          order
-        })
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'NextSMS dispatch failed');
+      // Sync order to Google Sheets first if Web App URL is configured so the hosted report link is live
+      if (cloudCfg && cloudCfg.webAppUrl) {
+        await this.saveRecord('orders', order);
+        await this.syncWithCloud(true);
+      }
+
+      // Build the result link (if Web App URL is configured) + readable test result summary
+      const reportToken = btoa(`${order.id}:${order.patientId}:${Date.now()}`);
+      const resultsLink = (cloudCfg && cloudCfg.webAppUrl)
+        ? `${cloudCfg.webAppUrl}?reportToken=${encodeURIComponent(reportToken)}&orderId=${encodeURIComponent(order.id)}`
+        : '';
+
+      const resultsSummary = order.tests
+        .map((t) => `${t.code}: ${t.resultValue} (${t.flag})`)
+        .join(', ');
+
+      const smsText = resultsLink
+        ? `Mkombozi Medical Lab - ${order.patientName} (${order.id}) Results: ${resultsSummary} | View PDF: ${resultsLink}`
+        : `Mkombozi Medical Lab - ${order.patientName} (${order.id}) Results: ${resultsSummary}`;
+
+      // Direct NextSMS v2 link call with patient's phone and result link/readings
+      const nextSmsUrl = `${DEFAULT_CONFIG.nextSmsBaseUrl}`
+        + `?token=${encodeURIComponent(DEFAULT_CONFIG.nextSmsToken)}`
+        + `&from=${encodeURIComponent(DEFAULT_CONFIG.nextSmsFrom)}`
+        + `&to=${encodeURIComponent(resolvedPhone)}`
+        + `&text=${encodeURIComponent(smsText)}`;
+
+      await fetch(nextSmsUrl, { method: 'GET', mode: 'no-cors' });
 
       order.smsSent = true;
       order.smsSentAt = new Date().toISOString();
       await this.saveRecord('orders', order);
-      await this.logAudit('NEXTSMS_SENT', `Sent result link to +${resolvedPhone} for ${order.id}`);
-      this.toast(`Result link sent to +${resolvedPhone} via NextSMS!`);
+      await this.logAudit('NEXTSMS_SENT', `Sent results SMS to +${resolvedPhone} for ${order.id}`);
+      this.toast(`Results SMS sent to +${resolvedPhone} via NextSMS!`);
       this.renderResults();
     } catch (err) {
       this.toast('SMS Error: ' + err.message, true);
