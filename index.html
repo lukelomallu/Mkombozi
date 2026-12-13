@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>Mkombozi Medical Laboratory — LIMS v7</title>
+  <title>Mkombozi Medical Laboratory — LIMS v8</title>
   <style>
     :root {
       --navy: #0A2540;
@@ -63,10 +63,15 @@
     .kpi-sub { font-size: 0.8rem; color: var(--muted); }
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
-    .fg { margin-bottom: 0.85rem; }
+    .fg { margin-bottom: 0.85rem; position: relative; }
     .fg label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--navy); }
     input, select, textarea { width: 100%; padding: 0.58rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal); }
+
+    /* Live Stock Auto-Suggestion Dropdown */
+    .suggest-box { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--teal); border-radius: 8px; box-shadow: 0 10px 25px rgba(15,23,42,0.18); z-index: 150; max-height: 180px; overflow-y: auto; margin-top: 2px; }
+    .suggest-item { padding: 0.55rem 0.75rem; cursor: pointer; border-bottom: 1px solid #F1F5F9; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+    .suggest-item:hover { background: #F0FDFA; }
 
     /* Buttons & Badges */
     .btn { padding: 0.55rem 0.95rem; border-radius: 8px; border: 1px solid transparent; font-size: 0.86rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
@@ -174,22 +179,7 @@
         </svg>
         <div>
           <h1 id="authTitle">MKOMBOZI MEDICAL LABORATORY</h1>
-          <p id="connBadge">● LIMS v7 — Connected to Google Sheets</p>
-        </div>
-      </div>
-
-      <!-- One-Step Google Apps Script Link -->
-      <div id="setupPanel" class="hidden">
-        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.85rem;">
-          Connect your Google Apps Script Web App URL (<code>.../exec</code>) to sync with Google Sheets.
-        </p>
-        <div class="fg">
-          <label>Google Apps Script Web App URL</label>
-          <input type="url" id="setupUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-teal" style="flex:1;" onclick="LIMS.connectSheet()">Connect & Sync</button>
-          <button class="btn btn-outline" onclick="LIMS.startOfflineDemo()">Offline Mode</button>
+          <p id="connBadge">● LIMS v8 — Connected to Google Sheets</p>
         </div>
       </div>
 
@@ -214,7 +204,7 @@
       <div class="sidebar-top">
         <div>
           <strong style="font-size:0.95rem;">MKOMBOZI LAB</strong><br/>
-          <small style="color:#5EEAD4;">LIMS v7</small>
+          <small style="color:#5EEAD4;">LIMS v8</small>
         </div>
         <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.2);" onclick="document.getElementById('sidebar').classList.remove('open')">✕</button>
       </div>
@@ -250,7 +240,7 @@
 
   <script>
     const LIMS = {
-      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V7',
+      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V8',
       DEFAULT_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwbZTW2y11noFPs7xKW62biBiLLhUZLLVxWkaxeGifSOw5EsCa8B3QU8wzGmm8WLESX/exec',
       NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
       NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
@@ -265,6 +255,7 @@
         catalogue: [],
         orders: [],
         inventory: [],
+        stock_logs: [],
         expenses: [],
         bookings: [],
         audit_logs: []
@@ -273,12 +264,13 @@
       view: 'dashboard',
       pollTimer: null,
 
+      // Owner can now create orders & manage specimens
       MENUS: [
         { id: 'dashboard', label: 'Dashboard', icon: '📊', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'bookings', label: 'Appointments', icon: '📅', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'patients', label: 'Patients', icon: '🧑‍⚕️', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
-        { id: 'orders', label: 'New Lab Order', icon: '🩺', roles: ['Super Admin', 'Laboratory Technician'] },
-        { id: 'specimens', label: 'Specimens', icon: '🧪', roles: ['Super Admin', 'Laboratory Technician'] },
+        { id: 'orders', label: 'New Lab Order', icon: '🩺', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'specimens', label: 'Specimens', icon: '🧪', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'results', label: 'Results & SMS', icon: '📋', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'billing', label: 'Payments & Receipts', icon: '💳', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'catalogue', label: 'Test Catalogue', icon: '🔬', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
@@ -290,7 +282,7 @@
       ],
 
       async init() {
-        const saved = localStorage.getItem(this.STORAGE_KEY);
+        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V7');
         if (saved) {
           try {
             this.state = { ...this.state, ...JSON.parse(saved) };
@@ -313,7 +305,6 @@
         if (!this.state.users || this.state.users.length === 0) {
           this.seedDefaults();
         }
-        document.getElementById('setupUrlInput').value = this.state.webAppUrl;
         this.syncNow(true);
       },
 
@@ -448,29 +439,6 @@
         return d;
       },
 
-      showSetup() {
-        document.getElementById('setupPanel').classList.remove('hidden');
-        document.getElementById('loginPanel').classList.add('hidden');
-      },
-
-      startOfflineDemo() {
-        document.getElementById('setupPanel').classList.add('hidden');
-        document.getElementById('loginPanel').classList.remove('hidden');
-        this.toast('Offline Mode active.');
-      },
-
-      async connectSheet() {
-        const url = document.getElementById('setupUrlInput').value.trim();
-        if (!url.startsWith('https://script.google.com/')) {
-          return this.toast('Please enter a valid Google Apps Script /exec URL.', true);
-        }
-        this.state.webAppUrl = url;
-        this.saveLocal();
-        await this.syncNow(false);
-        document.getElementById('setupPanel').classList.add('hidden');
-        document.getElementById('loginPanel').classList.remove('hidden');
-      },
-
       async syncNow(silent = false) {
         if (!this.state.webAppUrl || !navigator.onLine) return;
         const pill = document.getElementById('syncPill');
@@ -478,7 +446,7 @@
 
         try {
           const items = [];
-          ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'bookings', 'audit_logs'].forEach((table) => {
+          ['users', 'patients', 'catalogue', 'orders', 'inventory', 'stock_logs', 'expenses', 'bookings', 'audit_logs'].forEach((table) => {
             (this.state[table] || []).forEach((record) => items.push({ table, record }));
           });
 
@@ -491,7 +459,7 @@
           if (!json.ok) throw new Error(json.error || 'Sync failed');
 
           if (json.data) {
-            ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'bookings', 'audit_logs'].forEach((table) => {
+            ['users', 'patients', 'catalogue', 'orders', 'inventory', 'stock_logs', 'expenses', 'bookings', 'audit_logs'].forEach((table) => {
               if (Array.isArray(json.data[table]) && json.data[table].length > 0) {
                 const map = Object.fromEntries((this.state[table] || []).map((r) => [r.id, r]));
                 json.data[table].forEach((remote) => {
@@ -538,7 +506,7 @@
         this.go('dashboard');
         this.syncNow(true);
         if (this.pollTimer) clearInterval(this.pollTimer);
-        this.pollTimer = setInterval(() => this.syncNow(true), 30000);
+        this.pollTimer = setInterval(() => this.syncNow(true), 25000);
       },
 
       logout() {
@@ -613,6 +581,7 @@
         const box = document.getElementById('viewContainer');
         const isSuper = this.user.role === 'Super Admin';
         const isOwner = this.user.role === 'Owner';
+        const canManageStock = isSuper || isOwner;
 
         if (this.view === 'dashboard') {
           const today = new Date().toISOString().slice(0, 10);
@@ -658,36 +627,45 @@
           `;
         }
 
+        // Appointments Tab with Optional "+ Add to Patient List" and "✓ Attend Appointment"
         else if (this.view === 'bookings') {
           const list = [...(this.state.bookings || [])].reverse();
           box.innerHTML = `
             <div class="card">
               <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
                 <div>
-                  <strong>Customer Appointments (Online Booking Portal)</strong><br/>
-                  <small style="color:var(--muted);">Auto-syncs every 30 seconds. SMS alerts notify +255713650634 upon booking.</small>
+                  <strong>Customer Appointments (from Online Booking Portal)</strong><br/>
+                  <small style="color:var(--muted);">Auto-syncs every 25s. Click "+ Add to Patient List" to save contact or "✓ Attend" to continue directly with their appointment.</small>
                 </div>
                 <button class="btn btn-sm btn-teal" onclick="LIMS.syncNow()">↻ Refresh Bookings</button>
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Booking ID</th><th>Customer & Phone</th><th>Address</th><th>Date & Time</th><th>Requested Tests</th><th>Status</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Booking ID</th><th>Customer & Phone</th><th>Address</th><th>Date & Time</th><th>Requested Tests</th><th>Status</th><th>Actions</th></tr></thead>
                   <tbody>
-                    ${list.map((b) => `
-                      <tr>
-                        <td><strong>${this.esc(b.id)}</strong></td>
-                        <td><strong>${this.esc(b.customerName)}</strong><br/><small>+${this.normalizePhone(b.customerPhone)}</small></td>
-                        <td>${this.esc(b.address || '-')}</td>
-                        <td>${this.esc(b.preferredDate || '-')} ${this.esc(b.preferredTime || '')}</td>
-                        <td>${(b.tests || []).map((t) => this.esc(t.name || t.code)).join(', ') || this.esc(b.notes || '-')}</td>
-                        <td><span class="pill ${b.status === 'Attended' ? 'pill-ok' : 'pill-warn'}">${this.esc(b.status || 'Pending')}</span></td>
-                        <td>
-                          ${b.status !== 'Attended'
-                            ? `<button class="btn btn-sm btn-teal" onclick="LIMS.attendBooking('${b.id}')">✓ Attend Customer</button>`
-                            : `<span style="color:var(--muted);font-size:0.8rem;">Converted</span>`}
-                        </td>
-                      </tr>
-                    `).join('') || '<tr><td colspan="7">No appointments booked yet.</td></tr>'}
+                    ${list.map((b) => {
+                      const alreadyInPatients = b.addedToPatients || this.state.patients.some((p) => this.normalizePhone(p.phone) === this.normalizePhone(b.customerPhone));
+                      return `
+                        <tr>
+                          <td><strong>${this.esc(b.id)}</strong></td>
+                          <td><strong>${this.esc(b.customerName)}</strong><br/><small>+${this.normalizePhone(b.customerPhone)} (${b.age || '-'}y / ${b.sex || '-'})</small></td>
+                          <td>${this.esc(b.address || '-')}</td>
+                          <td>${this.esc(b.preferredDate || '-')} ${this.esc(b.preferredTime || '')}</td>
+                          <td>${(b.tests || []).map((t) => this.esc(t.name || t.code)).join(', ') || this.esc(b.notes || '-')}</td>
+                          <td><span class="pill ${b.status === 'Attended' ? 'pill-ok' : 'pill-warn'}">${this.esc(b.status || 'Pending')}</span></td>
+                          <td>
+                            <div class="btn-row">
+                              ${!alreadyInPatients
+                                ? `<button class="btn btn-sm btn-outline" onclick="LIMS.addBookingToPatients('${b.id}')">+ Add to Patient List</button>`
+                                : `<span class="pill pill-navy">In Patient List</span>`}
+                              ${b.status !== 'Attended'
+                                ? `<button class="btn btn-sm btn-teal" onclick="LIMS.attendBooking('${b.id}')">✓ Attend Appointment</button>`
+                                : ''}
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('') || '<tr><td colspan="7">No appointments booked yet.</td></tr>'}
                   </tbody>
                 </table>
               </div>
@@ -716,7 +694,7 @@
                         <td>${p.age}y / ${p.sex}</td>
                         <td>+${this.normalizePhone(p.phone)}</td>
                         <td>${this.esc(p.address || '-')}</td>
-                        <td><button class="btn btn-sm btn-primary" onclick="LIMS.go('orders')">+ Request Test</button></td>
+                        <td><button class="btn btn-sm btn-primary" onclick="LIMS.startOrderForPatient('${p.id}')">+ Request Test</button></td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -882,23 +860,28 @@
           `;
         }
 
+        // Inventory: Lab Tech can view stock levels; only Super Admin & Owner can Add/Restock + view Stock Addition History
         else if (this.view === 'inventory') {
+          const logs = [...(this.state.stock_logs || [])].reverse();
           box.innerHTML = `
             <div class="card">
               <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
-                <strong>Reagents & Consumables Stock</strong>
-                <button class="btn btn-teal" onclick="LIMS.openStockModal()">+ Add / Update Stock</button>
+                <div>
+                  <strong>Current Reagents & Consumables Balance</strong><br/>
+                  <small style="color:var(--muted);">Remaining live balance after test deductions and restocks.</small>
+                </div>
+                ${canManageStock ? `<button class="btn btn-teal" onclick="LIMS.openStockModal()">+ Add / Restock Item</button>` : ''}
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Code</th><th>Item</th><th>Qty</th><th>Reorder Level</th><th>Expiry</th><th>Status</th></tr></thead>
+                  <thead><tr><th>Code</th><th>Item Name</th><th>Remaining Balance</th><th>Reorder Level</th><th>Expiry</th><th>Status</th></tr></thead>
                   <tbody>
                     ${this.state.inventory.map((i) => `
                       <tr>
-                        <td><strong>${i.code}</strong></td>
+                        <td><strong>${this.esc(i.code)}</strong></td>
                         <td>${this.esc(i.name)}</td>
-                        <td><strong>${i.qty} ${i.unit}</strong></td>
-                        <td>${i.reorder} ${i.unit}</td>
+                        <td><strong>${i.qty} ${this.esc(i.unit)}</strong></td>
+                        <td>${i.reorder} ${this.esc(i.unit)}</td>
                         <td>${i.expiry || '-'}</td>
                         <td><span class="pill ${Number(i.qty) <= Number(i.reorder) ? 'pill-bad' : 'pill-ok'}">${Number(i.qty) <= Number(i.reorder) ? 'Low Stock' : 'Healthy'}</span></td>
                       </tr>
@@ -907,6 +890,30 @@
                 </table>
               </div>
             </div>
+
+            ${canManageStock ? `
+              <div class="card">
+                <strong style="display:block;margin-bottom:0.65rem;color:var(--navy);">Stock Addition & Restock Audit Log</strong>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Date</th><th>Code</th><th>Item Name</th><th>Qty Added</th><th>Previous Stock</th><th>New Balance</th><th>Added By</th></tr></thead>
+                    <tbody>
+                      ${logs.map((l) => `
+                        <tr>
+                          <td>${this.esc(l.date)}</td>
+                          <td><strong>${this.esc(l.code)}</strong></td>
+                          <td>${this.esc(l.itemName)}</td>
+                          <td><span class="pill pill-ok">+${l.addedQty}</span></td>
+                          <td>${l.previousQty}</td>
+                          <td><strong>${l.newQty}</strong></td>
+                          <td>${this.esc(l.addedBy)}</td>
+                        </tr>
+                      `).join('') || '<tr><td colspan="7">No stock additions logged yet.</td></tr>'}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ''}
           `;
         }
 
@@ -1032,7 +1039,7 @@
             <div class="card" style="max-width:680px;border-color:#FECACA;background:#FEF2F2;">
               <h3 style="color:#991B1B;margin-bottom:0.4rem;">⚠️ Super Admin Database Reset</h3>
               <p style="font-size:0.86rem;color:#7F1D1D;margin-bottom:0.85rem;">
-                Clears all test patients, orders, stock movements, expenses, and appointments from both Google Sheets and this browser. Staff user accounts and test catalogue are preserved.
+                Clears all test patients, orders, stock, stock logs, expenses, and appointments from both Google Sheets and this browser. Staff user accounts and test catalogue are preserved.
               </p>
               <button class="btn btn-danger" onclick="LIMS.resetDatabase()">🗑️ One-Click Reset Database</button>
             </div>
@@ -1144,11 +1151,12 @@
 
       async resetDatabase() {
         if (this.user.role !== 'Super Admin') return;
-        if (!confirm('Are you sure you want to permanently clear all patients, orders, stock, expenses, and bookings?')) return;
+        if (!confirm('Are you sure you want to permanently clear all patients, orders, stock, stock logs, expenses, and bookings?')) return;
 
         this.state.patients = [];
         this.state.orders = [];
         this.state.inventory = [];
+        this.state.stock_logs = [];
         this.state.expenses = [];
         this.state.bookings = [];
         this.state.audit_logs = [];
@@ -1167,6 +1175,37 @@
         this.render();
       },
 
+      // Button 1 on Booking: Save customer directly to Patient List without creating an order yet
+      addBookingToPatients(bookingId) {
+        const b = (this.state.bookings || []).find((x) => x.id === bookingId);
+        if (!b) return;
+        const now = new Date().toISOString();
+        const phone = this.normalizePhone(b.customerPhone);
+
+        let pt = this.state.patients.find((p) => this.normalizePhone(p.phone) === phone);
+        if (!pt) {
+          pt = {
+            id: 'PT-' + Date.now().toString().slice(-5),
+            fullName: b.customerName,
+            age: Number(b.age || 30),
+            sex: b.sex || 'Female',
+            phone,
+            address: b.address || '',
+            createdAt: now,
+            updatedAt: now
+          };
+          this.state.patients.push(pt);
+        }
+
+        b.addedToPatients = true;
+        b.updatedAt = now;
+        this.saveLocal();
+        this.syncNow(true);
+        this.toast(`${pt.fullName} added to Patient List!`);
+        this.render();
+      },
+
+      // Button 2 on Booking: Continue directly with appointment into New Lab Order
       attendBooking(bookingId) {
         const b = (this.state.bookings || []).find((x) => x.id === bookingId);
         if (!b) return;
@@ -1190,12 +1229,13 @@
 
         const requestedCodes = (b.tests || []).map((t) => String(t.code || '').toUpperCase());
 
+        b.addedToPatients = true;
         b.status = 'Attended';
         b.updatedAt = now;
         this.saveLocal();
         this.syncNow(true);
         this.buildMenu();
-        this.toast(`Customer ${pt.fullName} ready — verify selected tests and create order.`);
+        this.toast(`Attending ${pt.fullName} — select/confirm tests below.`);
         this.go('orders');
 
         setTimeout(() => {
@@ -1210,6 +1250,14 @@
           });
           this.calcOrderSum();
         }, 60);
+      },
+
+      startOrderForPatient(patientId) {
+        this.go('orders');
+        setTimeout(() => {
+          const sel = document.getElementById('ordPtId');
+          if (sel) sel.value = patientId;
+        }, 50);
       },
 
       openPatientModal() {
@@ -1472,67 +1520,85 @@
         this.render();
       },
 
+      // Live Clickable Auto-Suggestion Stock Modal (Super Admin & Owner only)
       openStockModal() {
-        const codesList = this.state.inventory.map((i) => `<option value="${this.esc(i.code)}">${this.esc(i.name)}</option>`).join('');
-        const namesList = this.state.inventory.map((i) => `<option value="${this.esc(i.name)}">${this.esc(i.code)}</option>`).join('');
+        if (this.user.role !== 'Super Admin' && this.user.role !== 'Owner') {
+          return this.toast('Only Super Admin and Owner can add stock.', true);
+        }
         this.openModal(`
           <div class="modal-top"><h3>Add / Restock Inventory Item</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
-          <p id="stMatchHint" style="font-size:0.8rem;color:var(--teal);margin-bottom:0.65rem;">Type a Stock Code or Item Name to auto-fetch existing item details.</p>
-          <form onsubmit="LIMS.saveStock(event)">
+          <p id="stMatchHint" style="font-size:0.8rem;color:var(--teal);margin-bottom:0.65rem;">Start typing an Item Name or Stock Code below and click a suggestion to add stock cleanly.</p>
+          <form onsubmit="LIMS.saveStock(event)" autocomplete="off">
+            <div class="fg">
+              <label>Item Name *</label>
+              <input id="stName" placeholder="Type item name to search..." oninput="LIMS.renderStockSuggestions('name')" required />
+              <div id="sugNameBox" class="suggest-box hidden"></div>
+            </div>
             <div class="grid-2">
               <div class="fg">
                 <label>Stock Code *</label>
-                <input id="stCode" list="dlStockCodes" oninput="LIMS.autoFillStock('code')" required />
-                <datalist id="dlStockCodes">${codesList}</datalist>
+                <input id="stCode" placeholder="Type code..." oninput="LIMS.renderStockSuggestions('code')" required />
+                <div id="sugCodeBox" class="suggest-box hidden"></div>
               </div>
               <div class="fg">
-                <label>Quantity to Add / Set *</label>
-                <input type="number" id="stQty" required />
+                <label>Quantity to Add *</label>
+                <input type="number" id="stQty" min="1" placeholder="e.g. 50" required />
               </div>
-            </div>
-            <div class="fg">
-              <label>Item Name *</label>
-              <input id="stName" list="dlStockNames" oninput="LIMS.autoFillStock('name')" required />
-              <datalist id="dlStockNames">${namesList}</datalist>
             </div>
             <div class="grid-2">
               <div class="fg"><label>Reorder Level *</label><input type="number" id="stMin" value="15" required /></div>
               <div class="fg"><label>Unit *</label><input id="stUnit" value="Tests" required /></div>
             </div>
             <div class="fg"><label>Expiry Date</label><input type="date" id="stExp" /></div>
-            <button type="submit" class="btn btn-teal btn-block">Save / Update Stock</button>
+            <button type="submit" class="btn btn-teal btn-block">Record Stock Addition</button>
           </form>
         `);
       },
 
-      autoFillStock(source) {
-        const codeEl = document.getElementById('stCode');
-        const nameEl = document.getElementById('stName');
-        const hintEl = document.getElementById('stMatchHint');
-        let match = null;
+      renderStockSuggestions(source) {
+        const nameBox = document.getElementById('sugNameBox');
+        const codeBox = document.getElementById('sugCodeBox');
+        const query = (source === 'name'
+          ? document.getElementById('stName').value
+          : document.getElementById('stCode').value).trim().toLowerCase();
 
-        if (source === 'code') {
-          const val = codeEl.value.trim().toLowerCase();
-          if (val) match = this.state.inventory.find((i) => i.code.toLowerCase() === val);
-          if (match) nameEl.value = match.name;
-        } else {
-          const val = nameEl.value.trim().toLowerCase();
-          if (val) match = this.state.inventory.find((i) => i.name.toLowerCase() === val);
-          if (match) codeEl.value = match.code;
-        }
+        nameBox.classList.add('hidden');
+        codeBox.classList.add('hidden');
+        if (!query) return;
 
-        if (match) {
-          document.getElementById('stMin').value = match.reorder;
-          document.getElementById('stUnit').value = match.unit;
-          if (match.expiry) document.getElementById('stExp').value = match.expiry;
-          hintEl.textContent = `✓ Matched existing item (${match.code} — Current stock: ${match.qty} ${match.unit}). Entered quantity will be added.`;
-        } else {
-          hintEl.textContent = 'New item — will be added to inventory.';
-        }
+        const matches = this.state.inventory.filter(
+          (i) => i.name.toLowerCase().includes(query) || i.code.toLowerCase().includes(query)
+        );
+        if (matches.length === 0) return;
+
+        const targetBox = source === 'name' ? nameBox : codeBox;
+        targetBox.innerHTML = matches.map((m) => `
+          <div class="suggest-item" onclick="LIMS.pickStockSuggestion('${m.id}')">
+            <span><strong>${this.esc(m.name)}</strong> (${this.esc(m.code)})</span>
+            <span class="pill pill-navy">Balance: ${m.qty} ${this.esc(m.unit)}</span>
+          </div>
+        `).join('');
+        targetBox.classList.remove('hidden');
+      },
+
+      pickStockSuggestion(invId) {
+        const match = this.state.inventory.find((i) => i.id === invId);
+        if (!match) return;
+        document.getElementById('stName').value = match.name;
+        document.getElementById('stCode').value = match.code;
+        document.getElementById('stMin').value = match.reorder;
+        document.getElementById('stUnit').value = match.unit;
+        if (match.expiry) document.getElementById('stExp').value = match.expiry;
+        document.getElementById('sugNameBox').classList.add('hidden');
+        document.getElementById('sugCodeBox').classList.add('hidden');
+        document.getElementById('stMatchHint').textContent = `✓ Selected: ${match.name} (${match.code}) — Existing remaining stock: ${match.qty} ${match.unit}. New quantity will be added and logged separately.`;
+        document.getElementById('stQty').focus();
       },
 
       saveStock(e) {
         e.preventDefault();
+        if (this.user.role !== 'Super Admin' && this.user.role !== 'Owner') return;
+
         const code = document.getElementById('stCode').value.trim().toUpperCase();
         const name = document.getElementById('stName').value.trim();
         const addQty = Number(document.getElementById('stQty').value);
@@ -1541,16 +1607,23 @@
         const expiry = document.getElementById('stExp').value;
         const now = new Date().toISOString();
 
-        const existing = this.state.inventory.find((i) => i.code.toUpperCase() === code || i.name.toLowerCase() === name.toLowerCase());
+        const existing = this.state.inventory.find(
+          (i) => i.code.toUpperCase() === code || i.name.toLowerCase() === name.toLowerCase()
+        );
+
+        let prevQty = 0;
+        let newQty = addQty;
+
         if (existing) {
+          prevQty = Number(existing.qty || 0);
+          newQty = prevQty + addQty;
           existing.code = code;
           existing.name = name;
-          existing.qty = Number(existing.qty || 0) + addQty;
+          existing.qty = newQty;
           existing.reorder = reorder;
           existing.unit = unit;
           if (expiry) existing.expiry = expiry;
           existing.updatedAt = now;
-          this.toast(`Restocked ${existing.name} (New total: ${existing.qty} ${unit}).`);
         } else {
           this.state.inventory.push({
             id: 'INV-' + Date.now().toString().slice(-4),
@@ -1562,12 +1635,26 @@
             expiry,
             updatedAt: now
           });
-          this.toast('New stock item added.');
         }
+
+        // Permanent Stock Addition Audit Record (keeps existing/finished stock history clean)
+        if (!Array.isArray(this.state.stock_logs)) this.state.stock_logs = [];
+        this.state.stock_logs.push({
+          id: 'STKLOG-' + Date.now().toString().slice(-6),
+          date: now.slice(0, 10),
+          code,
+          itemName: name,
+          addedQty: addQty,
+          previousQty: prevQty,
+          newQty,
+          addedBy: this.user.name,
+          updatedAt: now
+        });
 
         this.saveLocal();
         this.syncNow(true);
         this.closeModal();
+        this.toast(`Added +${addQty} ${unit} of ${name} (New balance: ${newQty}).`);
         this.render();
       },
 
