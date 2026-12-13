@@ -24,6 +24,11 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
     .hidden { display: none !important; }
 
+    /* Public Patient Report View */
+    .patient-portal { max-width: 760px; margin: 1.5rem auto; padding: 0 1rem; }
+    .portal-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1.6rem; box-shadow: 0 10px 25px rgba(10,37,64,0.08); }
+    .portal-header { border-bottom: 3px solid var(--navy); padding-bottom: 1rem; margin-bottom: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+
     /* Auth Screen */
     .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; background: linear-gradient(135deg, var(--navy) 0%, #0F3460 100%); }
     .auth-card { background: #fff; width: 100%; max-width: 440px; border-radius: 14px; padding: 1.8rem; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
@@ -104,17 +109,27 @@
     /* Clean Print Styles (58mm, 80mm Thermal & A4 PDF) */
     #printSheet { display: none; }
     @media print {
-      body * { visibility: hidden; }
-      #printSheet, #printSheet * { visibility: visible; }
+      body.print-58mm *, body.print-80mm *, body.print-a4 * { visibility: hidden; }
+      body.print-58mm #printSheet, body.print-58mm #printSheet *,
+      body.print-80mm #printSheet, body.print-80mm #printSheet *,
+      body.print-a4 #printSheet, body.print-a4 #printSheet * { visibility: visible; }
       #printSheet { display: block !important; position: absolute; left: 0; top: 0; color: #000; background: #fff; }
       body.print-58mm #printSheet { width: 54mm; font-size: 11px; line-height: 1.3; padding: 2mm; }
       body.print-80mm #printSheet { width: 74mm; font-size: 12px; line-height: 1.35; padding: 3mm; }
       body.print-a4 #printSheet { width: 100%; max-width: 190mm; padding: 10mm; font-size: 13px; }
+      .no-print { display: none !important; }
       @page { margin: 0; }
     }
   </style>
 </head>
 <body>
+
+  <!-- PUBLIC PATIENT RESULT PORTAL (Opens automatically when patient taps SMS link) -->
+  <div id="patientPortalScreen" class="patient-portal hidden">
+    <div class="portal-card" id="patientPortalBody">
+      <p style="text-align:center;padding:2rem;color:var(--muted);">Loading verified laboratory report...</p>
+    </div>
+  </div>
 
   <!-- AUTHENTICATION / SETUP SCREEN -->
   <div id="authScreen" class="auth-wrap">
@@ -216,7 +231,7 @@
 
   <script>
     const LIMS = {
-      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V3',
+      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V4',
       NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
       NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
       NEXTSMS_FROM: 'LORDFATHER',
@@ -250,13 +265,25 @@
         { id: 'settings', label: 'Users & Settings', icon: '⚙️', roles: ['Super Admin', 'Owner'] }
       ],
 
-      init() {
+      async init() {
         const saved = localStorage.getItem(this.STORAGE_KEY);
         if (saved) {
           try {
             this.state = { ...this.state, ...JSON.parse(saved) };
           } catch (e) {}
         }
+
+        // Check if a patient opened their SMS report link (?report=ORD-...)
+        const params = new URLSearchParams(window.location.search);
+        const reportId = params.get('report');
+        if (reportId) {
+          document.getElementById('authScreen').classList.add('hidden');
+          document.getElementById('appShell').classList.add('hidden');
+          document.getElementById('patientPortalScreen').classList.remove('hidden');
+          await this.loadPublicPatientReport(reportId, params.get('api'));
+          return;
+        }
+
         if (!this.state.users || this.state.users.length === 0) {
           this.seedDefaults();
         }
@@ -266,6 +293,97 @@
           document.getElementById('loginPanel').classList.remove('hidden');
           this.syncNow(true);
         }
+      },
+
+      async loadPublicPatientReport(orderId, encodedApi) {
+        const portal = document.getElementById('patientPortalBody');
+        let apiUrl = this.state.webAppUrl || '';
+        if (encodedApi) {
+          try { apiUrl = atob(encodedApi); } catch (e) {}
+        }
+
+        // First try fetching live approved report from Google Sheets
+        if (apiUrl) {
+          try {
+            const res = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'GET_REPORT', orderId })
+            });
+            const data = await res.json();
+            if (data.ok && data.report) {
+              this.renderPatientPortalCard(data.report);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // Fallback to local device cache if opened on same device
+        const localOrder = (this.state.orders || []).find((o) => o.id === orderId && o.resultStatus === 'Approved');
+        if (localOrder) {
+          this.renderPatientPortalCard(localOrder);
+          return;
+        }
+
+        portal.innerHTML = `
+          <div style="text-align:center;padding:1.5rem;">
+            <h3 style="color:var(--navy);margin-bottom:0.5rem;">Report Not Available Yet</h3>
+            <p style="color:var(--muted);font-size:0.9rem;">
+              Order <strong>${this.esc(orderId)}</strong> is either still being processed or not yet synced to the cloud. Please contact ${this.esc(this.state.labName)}.
+            </p>
+          </div>
+        `;
+      },
+
+      renderPatientPortalCard(r) {
+        const portal = document.getElementById('patientPortalBody');
+        portal.innerHTML = `
+          <div class="portal-header">
+            <div>
+              <h2 style="color:var(--navy);font-size:1.25rem;">${this.esc(this.state.labName)}</h2>
+              <p style="color:var(--teal);font-weight:700;font-size:0.85rem;">OFFICIAL VERIFIED LABORATORY REPORT</p>
+              <small style="color:var(--muted);">${this.esc(this.state.labAddress)}</small>
+            </div>
+            <span class="pill pill-ok">✓ VERIFIED</span>
+          </div>
+
+          <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:8px;padding:0.85rem;margin-bottom:1rem;font-size:0.9rem;line-height:1.6;">
+            <div><strong>Patient Name:</strong> ${this.esc(r.patientName)} (${this.esc(r.patientId)})</div>
+            <div><strong>Age / Sex:</strong> ${this.esc(r.patientAgeSex || '-')}</div>
+            <div><strong>Order ID:</strong> ${this.esc(r.id)} &nbsp;|&nbsp; <strong>Specimen:</strong> ${this.esc(r.specimenBarcode)}</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Laboratory Test</th>
+                  <th>Result</th>
+                  <th>Flag</th>
+                  <th>Reference Range</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(r.tests || []).map((t) => `
+                  <tr>
+                    <td><strong>${this.esc(t.name)}</strong></td>
+                    <td><strong style="font-size:1rem;color:var(--navy);">${this.esc(t.resultValue)}</strong></td>
+                    <td><span class="pill ${t.flag === 'Normal' || t.flag === 'Negative' ? 'pill-ok' : 'pill-warn'}">${this.esc(t.flag)}</span></td>
+                    <td>${this.esc(t.ref)} ${this.esc(t.unit)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="margin-top:1.2rem;padding-top:0.85rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;font-size:0.85rem;">
+            <div>
+              <strong>Verified By:</strong> ${this.esc(r.approvedBy)}<br/>
+              <span style="color:var(--muted);">Reported: ${(r.approvedAt || '').slice(0, 16).replace('T', ' ')}</span>
+            </div>
+            <button class="btn btn-teal no-print" onclick="window.print()">📄 Download / Print PDF</button>
+          </div>
+        `;
       },
 
       saveLocal() {
@@ -915,6 +1033,12 @@
         this.render();
       },
 
+      buildPatientReportLink(orderId) {
+        const base = window.location.origin + window.location.pathname;
+        const apiParam = this.state.webAppUrl ? `&api=${encodeURIComponent(btoa(this.state.webAppUrl))}` : '';
+        return `${base}?report=${encodeURIComponent(orderId)}${apiParam}`;
+      },
+
       async sendSms(orderId) {
         const o = this.state.orders.find((x) => x.id === orderId);
         if (!o) return;
@@ -923,41 +1047,29 @@
         if (!phone) return this.toast('Patient phone number missing.', true);
         o.patientPhone = phone;
 
-        this.toast(`Sending results SMS to +${phone}...`);
+        const patientLink = this.buildPatientReportLink(o.id);
+        this.toast(`Syncing report & sending link to +${phone}...`);
 
-        // 1. If Google Apps Script URL is connected, let Apps Script save the report & send the clickable portal link via NextSMS v2
+        // 1. Sync approved order to Google Sheets first so the patient's link loads live data immediately
         if (this.state.webAppUrl && navigator.onLine) {
           try {
-            const res = await fetch(this.state.webAppUrl, {
+            await fetch(this.state.webAppUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'SEND_SMS', order: o })
+              body: JSON.stringify({ action: 'SYNC', items: [{ table: 'orders', record: o }] })
             });
-            const data = await res.json();
-            if (data.ok) {
-              o.smsSent = true;
-              o.updatedAt = new Date().toISOString();
-              this.saveLocal();
-              this.toast(`Result link sent to +${phone} via NextSMS!`);
-              this.render();
-              return;
-            }
           } catch (e) {}
         }
 
-        // 2. Direct NextSMS v2 Link Fallback (works even without Apps Script)
-        const summary = o.tests.map((t) => `${t.code}: ${t.resultValue} (${t.flag})`).join(', ');
-        const msg = this.state.webAppUrl
-          ? `Mkombozi Lab (${o.id}) ${o.patientName}: ${summary} | Report: ${this.state.webAppUrl}?orderId=${encodeURIComponent(o.id)}`
-          : `Mkombozi Lab (${o.id}) ${o.patientName} Results: ${summary}`;
-
+        // 2. Send NextSMS v2 link pointing directly to your GitHub Pages Patient Report Portal
+        const msg = `Mkombozi Medical Lab (${o.id}) - ${o.patientName} Results: ${patientLink}`;
         const directUrl = `${this.NEXTSMS_URL}?token=${encodeURIComponent(this.NEXTSMS_TOKEN)}&from=${encodeURIComponent(this.NEXTSMS_FROM)}&to=${encodeURIComponent(phone)}&text=${encodeURIComponent(msg)}`;
         await fetch(directUrl, { method: 'GET', mode: 'no-cors' });
 
         o.smsSent = true;
         o.updatedAt = new Date().toISOString();
         this.saveLocal();
-        this.toast(`Results SMS dispatched to +${phone}!`);
+        this.toast(`Patient result link sent to +${phone}!`);
         this.render();
       },
 
