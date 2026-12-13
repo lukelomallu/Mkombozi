@@ -1,6 +1,6 @@
 /**
  * MKOMBOZI MEDICAL LABORATORY MANAGEMENT SYSTEM (MMLMS)
- * GitHub Pages Ready, Offline-First PWA (IndexedDB + Google Sheets + NextSMS Proxy)
+ * GitHub Pages Ready, Offline-First PWA (IndexedDB + Google Sheets + NextSMS v2 Proxy)
  */
 
 const DEFAULT_CONFIG = {
@@ -236,7 +236,6 @@ const App = {
     ];
     for (const test of defaultCatalogue) await this.db.put('catalogue', test);
 
-    // Sample Patient & Order so GitHub Preview Dashboard looks rich immediately
     const samplePatient = {
       id: 'PT-100201',
       fullName: 'Baraka Mwalimu',
@@ -905,10 +904,11 @@ const App = {
               ${o.resultStatus === 'Approved' ? 'View / Edit' : 'Enter & Approve'}
             </button>
             ${o.resultStatus === 'Approved' ? `
-              <button class="btn btn-sm btn-teal" onclick="App.printLabReportPDF('${o.id}')">📄 PDF Report</button>
-              <button class="btn btn-sm btn-outline" onclick="App.printThermalResult('${o.id}', '80mm')">🖨 Thermal</button>
+              <button class="btn btn-sm btn-teal" onclick="App.printLabReportPDF('${o.id}')">📄 PDF</button>
+              <button class="btn btn-sm btn-outline" onclick="App.printThermalResult('${o.id}', '58mm')">🖨 58mm</button>
+              <button class="btn btn-sm btn-outline" onclick="App.printThermalResult('${o.id}', '80mm')">🖨 80mm</button>
               <button class="btn btn-sm btn-outline" onclick="App.sendSmsReportLink('${o.id}')">
-                ${o.smsSent ? '✓ SMS Sent' : '📲 Send SMS'}
+                ${o.smsSent ? '✓ SMS Sent' : '📲 SMS'}
               </button>
             ` : ''}
           </div>
@@ -1000,6 +1000,30 @@ const App = {
     };
   },
 
+  /* ==================== MICROSCOPE LOGO & ZERO-BLANK-FEED PRINTING ==================== */
+  getMicroscopeSvg(size = 28, darkInk = false) {
+    const primary = darkInk ? '#0A2540' : '#FFFFFF';
+    const accent = '#0D9488';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle;">
+      <rect x="12" y="54" width="40" height="5" rx="2.5" fill="${primary}"/>
+      <path d="M40 48C47 44 49 34 44 27L39 30" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>
+      <rect x="24" y="10" width="9" height="22" rx="2" transform="rotate(-24 24 10)" fill="${primary}"/>
+      <rect x="21" y="6" width="11" height="4" rx="1.5" transform="rotate(-24 21 6)" fill="${accent}"/>
+      <line x1="17" y1="39" x2="36" y2="39" stroke="${primary}" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="43" cy="28" r="3.5" fill="${primary}"/>
+    </svg>`;
+  },
+
+  triggerPrintWithCleanup(modeClass) {
+    document.body.className = modeClass;
+    const cleanup = () => {
+      document.body.className = '';
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => window.print(), 60);
+  },
+
   async printLabReportPDF(orderId) {
     const [order, labCfg] = await Promise.all([
       this.db.get('orders', orderId),
@@ -1008,19 +1032,21 @@ const App = {
     const lab = labCfg || DEFAULT_CONFIG;
     const verifyHash = btoa(`${order.id}|${order.patientId}|${order.approvedAt}`).slice(0, 16).toUpperCase();
 
-    document.body.className = 'print-a4';
     document.getElementById('printArea').innerHTML = `
       <div style="border-bottom:3px solid #0A2540;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <h1 style="color:#0A2540;font-size:20px;margin:0;">${this.escape(lab.labName)}</h1>
-          <p style="color:#0D9488;font-weight:bold;margin:2px 0;">${this.escape(lab.labTagline)}</p>
-          <p style="font-size:11px;color:#475569;">${this.escape(lab.labAddress)}</p>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${this.getMicroscopeSvg(46, true)}
+          <div>
+            <h1 style="color:#0A2540;font-size:20px;margin:0;">${this.escape(lab.labName)}</h1>
+            <p style="color:#0D9488;font-weight:bold;margin:2px 0;">${this.escape(lab.labTagline)}</p>
+            <p style="font-size:11px;color:#475569;">${this.escape(lab.labAddress)}</p>
+          </div>
         </div>
         <div style="text-align:right;font-size:11px;">
           <strong>OFFICIAL LABORATORY REPORT</strong><br/>
           Report ID: ${order.id}<br/>
           Specimen: ${order.specimenBarcode}<br/>
-          Verification Code: <code>${verifyHash}</code>
+          Verification: <code>${verifyHash}</code>
         </div>
       </div>
 
@@ -1035,7 +1061,7 @@ const App = {
         </tr>
       </table>
 
-      <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:12px;">
+      <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:12.5px;">
         <thead>
           <tr style="background:#0A2540;color:#FFFFFF;">
             <th style="padding:8px;text-align:left;border:1px solid #0A2540;">Test Parameter</th>
@@ -1049,8 +1075,8 @@ const App = {
           ${order.tests.map((t) => `
             <tr>
               <td style="padding:8px;border:1px solid #CBD5E1;"><strong>${this.escape(t.name)}</strong></td>
-              <td style="padding:8px;border:1px solid #CBD5E1;font-weight:bold;">${this.escape(t.resultValue)}</td>
-              <td style="padding:8px;border:1px solid #CBD5E1;">${this.escape(t.flag)}</td>
+              <td style="padding:8px;border:1px solid #CBD5E1;font-weight:bold;font-size:13.5px;">${this.escape(t.resultValue)}</td>
+              <td style="padding:8px;border:1px solid #CBD5E1;font-weight:bold;">${this.escape(t.flag)}</td>
               <td style="padding:8px;border:1px solid #CBD5E1;">${this.escape(t.refRange)}</td>
               <td style="padding:8px;border:1px solid #CBD5E1;">${this.escape(t.unit)}</td>
             </tr>
@@ -1058,7 +1084,7 @@ const App = {
         </tbody>
       </table>
 
-      <div style="margin-top:30px;display:flex;justify-content:space-between;font-size:12px;">
+      <div style="margin-top:28px;display:flex;justify-content:space-between;font-size:12px;">
         <div><strong>Clinical Notes:</strong> ${this.escape(order.clinicalNotes || 'N/A')}</div>
         <div style="text-align:right;">
           ____________________________________<br/>
@@ -1067,7 +1093,84 @@ const App = {
         </div>
       </div>
     `;
-    window.print();
+    this.triggerPrintWithCleanup('print-a4');
+  },
+
+  async printThermalReceipt(orderId, widthClass = '80mm') {
+    const [order, labCfg] = await Promise.all([
+      this.db.get('orders', orderId),
+      this.db.get('settings', 'lab_profile')
+    ]);
+    const lab = labCfg || DEFAULT_CONFIG;
+    document.getElementById('printArea').innerHTML = `
+      <div style="text-align:center;border-bottom:2px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+        ${this.getMicroscopeSvg(26, true)}<br/>
+        <strong style="font-size:14px;">${this.escape(lab.labName)}</strong><br/>
+        <span style="font-size:11px;">${this.escape(lab.labAddress)}</span><br/>
+        <strong style="font-size:12px;">PAYMENT RECEIPT</strong>
+      </div>
+      <div style="font-size:12px;">
+        <strong>Receipt #:</strong> ${order.id}<br/>
+        <strong>Date:</strong> ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}<br/>
+        <strong>Patient:</strong> ${this.escape(order.patientName)}<br/>
+        <strong>Method:</strong> ${this.escape(order.paymentMethod)}
+      </div>
+      <hr style="border:none;border-top:2px dashed #000;margin:6px 0;" />
+      ${order.tests.map((t) => `
+        <div style="display:flex;justify-content:space-between;margin:3px 0;font-size:12.5px;">
+          <span><strong>${t.code}</strong></span>
+          <span><strong>${Number(t.price).toLocaleString()}</strong></span>
+        </div>
+      `).join('')}
+      <hr style="border:none;border-top:2px dashed #000;margin:6px 0;" />
+      <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:bold;">
+        <span>TOTAL:</span><span>${this.fmtMoney(order.totalAmount)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;">
+        <span>PAID:</span><span>${this.fmtMoney(order.amountPaid)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;">
+        <span>BALANCE:</span><span>${this.fmtMoney(Math.max(0, order.totalAmount - order.amountPaid))}</span>
+      </div>
+      <div style="text-align:center;margin-top:8px;border-top:2px dashed #000;padding-top:6px;font-size:11.5px;">
+        Thank you for choosing<br/><strong>${this.escape(lab.labName)}</strong>
+      </div>
+    `;
+    this.triggerPrintWithCleanup(`print-${widthClass}`);
+  },
+
+  async printThermalResult(orderId, widthClass = '80mm') {
+    const [order, labCfg] = await Promise.all([
+      this.db.get('orders', orderId),
+      this.db.get('settings', 'lab_profile')
+    ]);
+    const lab = labCfg || DEFAULT_CONFIG;
+    document.getElementById('printArea').innerHTML = `
+      <div style="text-align:center;border-bottom:2px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+        ${this.getMicroscopeSvg(26, true)}<br/>
+        <strong style="font-size:14px;">${this.escape(lab.labName)}</strong><br/>
+        <strong style="font-size:12px;">LABORATORY RESULTS</strong>
+      </div>
+      <div style="font-size:12px;">
+        <strong>Order:</strong> ${order.id} (${order.specimenBarcode})<br/>
+        <strong>Patient:</strong> ${this.escape(order.patientName)} (${order.patientAgeSex})<br/>
+        <strong>Date:</strong> ${(order.approvedAt || '').slice(0, 16).replace('T', ' ')}
+      </div>
+      <hr style="border:none;border-top:2px dashed #000;margin:6px 0;" />
+      ${order.tests.map((t) => `
+        <div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px dotted #000;">
+          <div style="font-size:13px;font-weight:bold;">${this.escape(t.name)}</div>
+          <div style="font-size:15px;font-weight:900;margin:2px 0;">
+            RESULT: ${this.escape(t.resultValue)} (${t.flag})
+          </div>
+          <div style="font-size:11.5px;">Ref: ${this.escape(t.refRange)} ${this.escape(t.unit)}</div>
+        </div>
+      `).join('')}
+      <div style="margin-top:6px;font-size:12px;">
+        <strong>Verified By:</strong> ${this.escape(order.approvedBy)}
+      </div>
+    `;
+    this.triggerPrintWithCleanup(`print-${widthClass}`);
   },
 
   async sendSmsReportLink(orderId) {
@@ -1276,81 +1379,6 @@ const App = {
       this.toast('Payment recorded.');
       this.renderBilling();
     };
-  },
-
-  async printThermalReceipt(orderId, widthClass = '80mm') {
-    const [order, labCfg] = await Promise.all([
-      this.db.get('orders', orderId),
-      this.db.get('settings', 'lab_profile')
-    ]);
-    const lab = labCfg || DEFAULT_CONFIG;
-    document.body.className = `print-${widthClass}`;
-    document.getElementById('printArea').innerHTML = `
-      <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
-        <strong>${this.escape(lab.labName)}</strong><br/>
-        <span>${this.escape(lab.labAddress)}</span><br/>
-        <span>OFFICIAL PAYMENT RECEIPT</span>
-      </div>
-      <div>
-        Receipt #: ${order.id}<br/>
-        Date: ${new Date().toLocaleString()}<br/>
-        Patient: ${this.escape(order.patientName)}<br/>
-        Method: ${this.escape(order.paymentMethod)}
-      </div>
-      <hr style="border:none;border-top:1px dashed #000;margin:6px 0;" />
-      ${order.tests.map((t) => `
-        <div style="display:flex;justify-content:space-between;">
-          <span>${t.code}</span>
-          <span>${Number(t.price).toLocaleString()}</span>
-        </div>
-      `).join('')}
-      <hr style="border:none;border-top:1px dashed #000;margin:6px 0;" />
-      <div style="display:flex;justify-content:space-between;font-weight:bold;">
-        <span>TOTAL:</span><span>${this.fmtMoney(order.totalAmount)}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;">
-        <span>PAID:</span><span>${this.fmtMoney(order.amountPaid)}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;">
-        <span>BALANCE:</span><span>${this.fmtMoney(Math.max(0, order.totalAmount - order.amountPaid))}</span>
-      </div>
-      <div style="text-align:center;margin-top:10px;border-top:1px dashed #000;padding-top:6px;">
-        Thank you for choosing ${this.escape(lab.labName)}!
-      </div>
-    `;
-    window.print();
-  },
-
-  async printThermalResult(orderId, widthClass = '80mm') {
-    const [order, labCfg] = await Promise.all([
-      this.db.get('orders', orderId),
-      this.db.get('settings', 'lab_profile')
-    ]);
-    const lab = labCfg || DEFAULT_CONFIG;
-    document.body.className = `print-${widthClass}`;
-    document.getElementById('printArea').innerHTML = `
-      <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
-        <strong>${this.escape(lab.labName)}</strong><br/>
-        <span>LABORATORY RESULT SLIP</span>
-      </div>
-      <div>
-        Order: ${order.id} | Barcode: ${order.specimenBarcode}<br/>
-        Patient: ${this.escape(order.patientName)} (${order.patientAgeSex})<br/>
-        Reported: ${(order.approvedAt || '').slice(0, 16).replace('T', ' ')}
-      </div>
-      <hr style="border:none;border-top:1px dashed #000;margin:6px 0;" />
-      ${order.tests.map((t) => `
-        <div style="margin-bottom:5px;">
-          <strong>${this.escape(t.name)}</strong><br/>
-          Result: <strong>${this.escape(t.resultValue)}</strong> [${t.flag}]<br/>
-          Ref: ${this.escape(t.refRange)} ${this.escape(t.unit)}
-        </div>
-      `).join('')}
-      <div style="margin-top:8px;border-top:1px dashed #000;padding-top:6px;">
-        Verified By: ${this.escape(order.approvedBy)}
-      </div>
-    `;
-    window.print();
   },
 
   computeInventoryAlerts(inventory) {

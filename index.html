@@ -20,10 +20,15 @@
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
       <div class="auth-brand">
-        <div class="brand-logo">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M9 3h6M10 3v5.5L4.5 18A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3L14 8.5V3" />
-            <path d="M7.5 14h9" />
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="54" width="40" height="5" rx="2.5" fill="#CCFBF1"/>
+            <path d="M22 54V48H42V54" stroke="#CCFBF1" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M40 48C47 44 49 34 44 27L39 30" stroke="#0D9488" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="24" y="10" width="9" height="22" rx="2" transform="rotate(-24 24 10)" fill="#FFFFFF"/>
+            <rect x="21" y="6" width="11" height="4" rx="1.5" transform="rotate(-24 21 6)" fill="#0D9488"/>
+            <line x1="17" y1="39" x2="36" y2="39" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="43" cy="28" r="3.5" fill="#FFFFFF"/>
           </svg>
         </div>
         <div>
@@ -105,7 +110,16 @@
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
         <div class="brand-mini">
-          <span class="brand-icon">⚗️</span>
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="12" y="54" width="40" height="5" rx="2.5" fill="#CCFBF1"/>
+              <path d="M40 48C47 44 49 34 44 27L39 30" stroke="#0D9488" stroke-width="4.5" stroke-linecap="round"/>
+              <rect x="24" y="10" width="9" height="22" rx="2" transform="rotate(-24 24 10)" fill="#FFFFFF"/>
+              <rect x="21" y="6" width="11" height="4" rx="1.5" transform="rotate(-24 21 6)" fill="#0D9488"/>
+              <line x1="17" y1="39" x2="36" y2="39" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="43" cy="28" r="3.5" fill="#FFFFFF"/>
+            </svg>
+          </span>
           <div>
             <strong id="sidebarLabName">MKOMBOZI LAB</strong>
             <small id="sidebarLabTagline">Diagnostic Precision</small>
@@ -325,7 +339,7 @@
                     <th>Requested Tests</th>
                     <th>Status</th>
                     <th>Approved By</th>
-                    <th>Actions (PDF / Thermal / NextSMS)</th>
+                    <th>Actions (PDF / 58mm / 80mm / SMS)</th>
                   </tr>
                 </thead>
                 <tbody id="resultsTableBody"></tbody>
@@ -481,7 +495,7 @@
           <div class="card">
             <div class="card-header">
               <h3>Profit & Loss Statement</h3>
-              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print Statement</button>
+              <button class="btn btn-primary btn-sm" onclick="App.triggerPrintWithCleanup('print-a4')">🖨 Print Statement</button>
             </div>
             <div id="pnlStatementTable"></div>
           </div>

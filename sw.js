@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mkombozi-lims-ghpages-v1';
+const CACHE_NAME = 'mkombozi-lims-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
