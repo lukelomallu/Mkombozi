@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0A2540" />
-  <title>Mkombozi Medical Laboratory — LIMS</title>
+  <title>Mkombozi Medical Laboratory — LIMS v7</title>
   <style>
     :root {
       --navy: #0A2540;
@@ -38,7 +38,7 @@
 
     /* Layout */
     .shell { display: flex; min-height: 100vh; }
-    .sidebar { width: 250px; background: var(--navy); color: #fff; display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar { width: 255px; background: var(--navy); color: #fff; display: flex; flex-direction: column; flex-shrink: 0; }
     .sidebar-top { padding: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; }
     .nav-list { padding: 0.75rem; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
     .nav-btn { background: transparent; border: none; color: #CBD5E1; padding: 0.65rem 0.85rem; border-radius: 8px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 0.65rem; font-size: 0.9rem; font-weight: 500; }
@@ -62,7 +62,7 @@
     .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--navy); margin: 0.25rem 0; }
     .kpi-sub { font-size: 0.8rem; color: var(--muted); }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.9rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
     .fg { margin-bottom: 0.85rem; }
     .fg label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--navy); }
     input, select, textarea { width: 100%; padding: 0.58rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff; }
@@ -174,7 +174,7 @@
         </svg>
         <div>
           <h1 id="authTitle">MKOMBOZI MEDICAL LABORATORY</h1>
-          <p id="connBadge">● v6 Zero-Tail Thermal & Portal</p>
+          <p id="connBadge">● LIMS v7 — Role & Booking Ready</p>
         </div>
       </div>
 
@@ -193,23 +193,15 @@
         </div>
       </div>
 
-      <!-- Staff Login -->
+      <!-- Staff Login (No Role Dropdown — Automatic Role Detection) -->
       <form id="loginPanel" class="hidden" onsubmit="LIMS.handleLogin(event)">
         <div class="fg">
-          <label>Role</label>
-          <select id="loginRole">
-            <option value="Super Admin">Super Admin</option>
-            <option value="Owner">Owner</option>
-            <option value="Laboratory Technician">Laboratory Technician</option>
-          </select>
-        </div>
-        <div class="fg">
           <label>Username</label>
-          <input type="text" id="loginUser" value="admin" required />
+          <input type="text" id="loginUser" placeholder="Enter your username" required />
         </div>
         <div class="fg">
           <label>Password</label>
-          <input type="password" id="loginPass" value="admin123" required />
+          <input type="password" id="loginPass" placeholder="Enter your password" required />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
         <div style="margin-top:0.75rem;text-align:center;">
@@ -225,7 +217,7 @@
       <div class="sidebar-top">
         <div>
           <strong style="font-size:0.95rem;">MKOMBOZI LAB</strong><br/>
-          <small style="color:#5EEAD4;">Single-File LIMS v6</small>
+          <small style="color:#5EEAD4;">LIMS v7</small>
         </div>
         <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.2);" onclick="document.getElementById('sidebar').classList.remove('open')">✕</button>
       </div>
@@ -261,7 +253,7 @@
 
   <script>
     const LIMS = {
-      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V6',
+      STORAGE_KEY: 'MKOMBOZI_SINGLE_LIMS_V7',
       DEFAULT_WEB_APP_URL: '',
       NEXTSMS_URL: 'https://messaging-service.co.tz/link/sms/v2/text/single',
       NEXTSMS_TOKEN: '2e9d41076db05b5d1d2e825721d33d42',
@@ -277,6 +269,7 @@
         orders: [],
         inventory: [],
         expenses: [],
+        bookings: [],
         audit_logs: []
       },
       user: null,
@@ -284,6 +277,7 @@
 
       MENUS: [
         { id: 'dashboard', label: 'Dashboard', icon: '📊', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
+        { id: 'bookings', label: 'Appointments', icon: '📅', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'patients', label: 'Patients', icon: '🧑‍⚕️', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'orders', label: 'New Lab Order', icon: '🩺', roles: ['Super Admin', 'Laboratory Technician'] },
         { id: 'specimens', label: 'Specimens', icon: '🧪', roles: ['Super Admin', 'Laboratory Technician'] },
@@ -292,12 +286,13 @@
         { id: 'catalogue', label: 'Test Catalogue', icon: '🔬', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'inventory', label: 'Inventory', icon: '📦', roles: ['Super Admin', 'Owner', 'Laboratory Technician'] },
         { id: 'expenses', label: 'Expenses', icon: '🧾', roles: ['Super Admin', 'Owner'] },
-        { id: 'finance', label: 'Profit & Loss', icon: '📈', roles: ['Super Admin', 'Owner'] },
-        { id: 'settings', label: 'Users & Settings', icon: '⚙️', roles: ['Super Admin', 'Owner'] }
+        { id: 'finance', label: 'Financial Reports (PDF)', icon: '📈', roles: ['Super Admin', 'Owner'] },
+        { id: 'users', label: 'Staff & Passwords', icon: '🔐', roles: ['Super Admin', 'Owner'] },
+        { id: 'settings', label: 'System Settings', icon: '⚙️', roles: ['Super Admin'] }
       ],
 
       async init() {
-        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V5');
+        const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem('MKOMBOZI_SINGLE_LIMS_V6');
         if (saved) {
           try {
             this.state = { ...this.state, ...JSON.parse(saved) };
@@ -450,29 +445,6 @@
         this.state.patients = [
           { id: 'PT-1001', fullName: 'Baraka Mwalimu', age: 34, sex: 'Male', phone: '255767679553', address: 'Ipogolo, Iringa', createdAt: now, updatedAt: now }
         ];
-        this.state.orders = [
-          {
-            id: 'ORD-5001',
-            specimenBarcode: 'SPC-88412',
-            patientId: 'PT-1001',
-            patientName: 'Baraka Mwalimu',
-            patientPhone: '255767679553',
-            patientAgeSex: '34y / Male',
-            notes: 'Fever & headache',
-            tests: [{ testId: 'TST-1', code: 'MAL-RDT', name: 'Malaria Rapid Test (mRDT)', sample: 'Whole Blood', ref: 'Negative', unit: 'Qual', price: 5000, invId: 'INV-1', deduct: 1, resultValue: 'Negative', flag: 'Normal' }],
-            totalAmount: 5000,
-            amountPaid: 5000,
-            paymentMethod: 'Mobile Money',
-            paymentStatus: 'Paid',
-            specimenStatus: 'Completed',
-            resultStatus: 'Approved',
-            approvedBy: 'Dr. Mkombozi (Owner)',
-            approvedAt: now,
-            smsSent: false,
-            createdAt: now,
-            updatedAt: now
-          }
-        ];
         this.saveLocal();
       },
 
@@ -512,7 +484,7 @@
 
         try {
           const items = [];
-          ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'audit_logs'].forEach((table) => {
+          ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'bookings', 'audit_logs'].forEach((table) => {
             (this.state[table] || []).forEach((record) => items.push({ table, record }));
           });
 
@@ -525,7 +497,7 @@
           if (!json.ok) throw new Error(json.error || 'Sync failed');
 
           if (json.data) {
-            ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'audit_logs'].forEach((table) => {
+            ['users', 'patients', 'catalogue', 'orders', 'inventory', 'expenses', 'bookings', 'audit_logs'].forEach((table) => {
               if (Array.isArray(json.data[table]) && json.data[table].length > 0) {
                 const map = Object.fromEntries((this.state[table] || []).map((r) => [r.id, r]));
                 json.data[table].forEach((remote) => {
@@ -549,16 +521,16 @@
         }
       },
 
+      // Feature 4: Automatic Role Detection via Username & Password only
       handleLogin(e) {
         e.preventDefault();
-        const role = document.getElementById('loginRole').value;
         const uname = document.getElementById('loginUser').value.trim().toLowerCase();
         const pass = document.getElementById('loginPass').value;
 
         const found = this.state.users.find(
-          (u) => u.username.toLowerCase() === uname && u.password === pass && u.role === role && u.active !== false
+          (u) => u.username.toLowerCase() === uname && u.password === pass && u.active !== false
         );
-        if (!found) return this.toast('Invalid username, password, or role.', true);
+        if (!found) return this.toast('Invalid username or password.', true);
 
         this.user = found;
         document.getElementById('authScreen').classList.add('hidden');
@@ -585,6 +557,8 @@
       },
 
       go(viewId) {
+        const allowed = this.MENUS.find((m) => m.id === viewId && m.roles.includes(this.user.role));
+        if (!allowed) viewId = 'dashboard';
         this.view = viewId;
         document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === viewId));
         const meta = this.MENUS.find((m) => m.id === viewId);
@@ -601,19 +575,52 @@
         return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       },
 
+      // Feature 7: One-Click Customer Database CSV Export (Name, Phone, Address)
+      downloadCustomerCsv() {
+        if (this.user.role !== 'Super Admin' && this.user.role !== 'Owner') {
+          return this.toast('Access denied.', true);
+        }
+        const rows = [['Patient ID', 'Full Name', 'Phone Number', 'Address', 'Age', 'Sex']];
+        this.state.patients.forEach((p) => {
+          rows.push([
+            p.id || '',
+            p.fullName || '',
+            '+' + this.normalizePhone(p.phone),
+            p.address || '',
+            p.age || '',
+            p.sex || ''
+          ]);
+        });
+        const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Mkombozi_Customers_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        this.toast('Customer database downloaded!');
+      },
+
       render() {
         const box = document.getElementById('viewContainer');
+        const isSuper = this.user.role === 'Super Admin';
+        const isOwner = this.user.role === 'Owner';
+
         if (this.view === 'dashboard') {
           const today = new Date().toISOString().slice(0, 10);
           const rev = this.state.orders.filter((o) => (o.createdAt || '').startsWith(today)).reduce((s, o) => s + Number(o.amountPaid || 0), 0);
           const exp = this.state.expenses.filter((e) => e.date === today).reduce((s, e) => s + Number(e.amount || 0), 0);
           const pending = this.state.orders.filter((o) => o.resultStatus !== 'Approved').length;
+          const pendingBookings = (this.state.bookings || []).filter((b) => b.status === 'Pending').length;
           const lowStock = this.state.inventory.filter((i) => Number(i.qty) <= Number(i.reorder)).length;
 
           box.innerHTML = `
             <div class="kpi-grid">
-              <div class="kpi"><div class="kpi-title">Today's Revenue</div><div class="kpi-val">${this.money(rev)}</div><div class="kpi-sub">${this.state.patients.length} Total Patients</div></div>
-              <div class="kpi navy"><div class="kpi-title">Today's Expenses</div><div class="kpi-val">${this.money(exp)}</div><div class="kpi-sub">Net: ${this.money(rev - exp)}</div></div>
+              <div class="kpi"><div class="kpi-title">Today's Revenue</div><div class="kpi-val">${this.money(rev)}</div><div class="kpi-sub">${this.state.patients.length} Total Customers</div></div>
+              <div class="kpi navy"><div class="kpi-title">Pending Appointments</div><div class="kpi-val">${pendingBookings}</div><div class="kpi-sub"><a href="javascript:void(0)" onclick="LIMS.go('bookings')" style="color:var(--teal);font-weight:700;">View Bookings →</a></div></div>
               <div class="kpi warn"><div class="kpi-title">Pending Results</div><div class="kpi-val">${pending}</div><div class="kpi-sub">${this.state.orders.length} Total Orders</div></div>
               <div class="kpi ${lowStock ? 'danger' : ''}"><div class="kpi-title">Low Stock Alerts</div><div class="kpi-val">${lowStock}</div><div class="kpi-sub">${lowStock ? 'Restock needed' : 'Stock healthy'}</div></div>
             </div>
@@ -623,6 +630,7 @@
                 <div class="btn-row">
                   <button class="btn btn-sm btn-teal" onclick="LIMS.go('patients')">+ Register Patient</button>
                   <button class="btn btn-sm btn-primary" onclick="LIMS.go('orders')">+ Request Test</button>
+                  ${(isSuper || isOwner) ? `<button class="btn btn-sm btn-outline" onclick="LIMS.downloadCustomerCsv()">⬇ Download Customers (CSV)</button>` : ''}
                 </div>
               </div>
               <div class="table-wrap">
@@ -646,12 +654,53 @@
           `;
         }
 
+        // Feature 8: Appointments / Bookings Tab
+        else if (this.view === 'bookings') {
+          const list = [...(this.state.bookings || [])].reverse();
+          box.innerHTML = `
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <div>
+                  <strong>Customer Appointments (from Online Booking Portal)</strong><br/>
+                  <small style="color:var(--muted);">SMS alerts automatically notify +255713650634 when customers book.</small>
+                </div>
+                <button class="btn btn-sm btn-teal" onclick="LIMS.syncNow()">↻ Refresh Bookings</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Booking ID</th><th>Customer & Phone</th><th>Address</th><th>Date & Time</th><th>Requested Tests</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody>
+                    ${list.map((b) => `
+                      <tr>
+                        <td><strong>${this.esc(b.id)}</strong></td>
+                        <td><strong>${this.esc(b.customerName)}</strong><br/><small>+${this.normalizePhone(b.customerPhone)}</small></td>
+                        <td>${this.esc(b.address || '-')}</td>
+                        <td>${this.esc(b.preferredDate || '-')} ${this.esc(b.preferredTime || '')}</td>
+                        <td>${(b.tests || []).map((t) => this.esc(t.name || t.code)).join(', ') || this.esc(b.notes || '-')}</td>
+                        <td><span class="pill ${b.status === 'Attended' ? 'pill-ok' : 'pill-warn'}">${this.esc(b.status || 'Pending')}</span></td>
+                        <td>
+                          ${b.status !== 'Attended'
+                            ? `<button class="btn btn-sm btn-teal" onclick="LIMS.attendBooking('${b.id}')">✓ Attend Customer</button>`
+                            : `<span style="color:var(--muted);font-size:0.8rem;">Converted</span>`}
+                        </td>
+                      </tr>
+                    `).join('') || '<tr><td colspan="7">No appointments booked yet.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
         else if (this.view === 'patients') {
           box.innerHTML = `
             <div class="card">
               <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
                 <input type="text" id="ptFilter" placeholder="Search name, phone, or ID..." style="max-width:300px;" oninput="LIMS.filterRows('ptBody', this.value)" />
-                <button class="btn btn-teal" onclick="LIMS.openPatientModal()">+ Register New Patient</button>
+                <div class="btn-row">
+                  ${(isSuper || isOwner) ? `<button class="btn btn-outline" onclick="LIMS.downloadCustomerCsv()">⬇ Download Customer Database</button>` : ''}
+                  <button class="btn btn-teal" onclick="LIMS.openPatientModal()">+ Register New Patient</button>
+                </div>
               </div>
               <div class="table-wrap">
                 <table>
@@ -835,7 +884,7 @@
             <div class="card">
               <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
                 <strong>Reagents & Consumables Stock</strong>
-                <button class="btn btn-teal" onclick="LIMS.openStockModal()">+ Add / Restock Item</button>
+                <button class="btn btn-teal" onclick="LIMS.openStockModal()">+ Add / Update Stock</button>
               </div>
               <div class="table-wrap">
                 <table>
@@ -885,29 +934,107 @@
           `;
         }
 
+        // Feature 3: Owner & Super Admin Financial Reports + PDF Download
         else if (this.view === 'finance') {
-          const collected = this.state.orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0);
-          const billed = this.state.orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
-          const spent = this.state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+          const fromVal = document.getElementById('finFrom')?.value || '';
+          const toVal = document.getElementById('finTo')?.value || '';
+
+          const orders = this.state.orders.filter((o) => {
+            const d = (o.createdAt || '').slice(0, 10);
+            if (fromVal && d < fromVal) return false;
+            if (toVal && d > toVal) return false;
+            return true;
+          });
+          const expenses = this.state.expenses.filter((e) => {
+            if (fromVal && e.date < fromVal) return false;
+            if (toVal && e.date > toVal) return false;
+            return true;
+          });
+
+          const billed = orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+          const collected = orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0);
+          const spent = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+          const net = collected - spent;
+
           box.innerHTML = `
-            <div class="kpi-grid">
-              <div class="kpi"><div class="kpi-title">Total Collected</div><div class="kpi-val">${this.money(collected)}</div></div>
-              <div class="kpi warn"><div class="kpi-title">Unpaid Balance</div><div class="kpi-val">${this.money(Math.max(0, billed - collected))}</div></div>
-              <div class="kpi navy"><div class="kpi-title">Total Expenses</div><div class="kpi-val">${this.money(spent)}</div></div>
-              <div class="kpi ${collected - spent < 0 ? 'danger' : ''}"><div class="kpi-title">Net Profit</div><div class="kpi-val">${this.money(collected - spent)}</div></div>
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:1rem;">
+                <div class="btn-row">
+                  <div><label style="font-size:0.75rem;font-weight:700;">From</label><input type="date" id="finFrom" value="${fromVal}" onchange="LIMS.render()" /></div>
+                  <div><label style="font-size:0.75rem;font-weight:700;">To</label><input type="date" id="finTo" value="${toVal}" onchange="LIMS.render()" /></div>
+                </div>
+                <button class="btn btn-teal" onclick="LIMS.printFinancialReportPdf()">📄 Download Financial Report (PDF)</button>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi"><div class="kpi-title">Total Billed</div><div class="kpi-val">${this.money(billed)}</div><div class="kpi-sub">${orders.length} Orders</div></div>
+                <div class="kpi"><div class="kpi-title">Collected Revenue</div><div class="kpi-val">${this.money(collected)}</div><div class="kpi-sub">Unpaid: ${this.money(Math.max(0, billed - collected))}</div></div>
+                <div class="kpi navy"><div class="kpi-title">Total Expenses</div><div class="kpi-val">${this.money(spent)}</div><div class="kpi-sub">${expenses.length} Entries</div></div>
+                <div class="kpi ${net < 0 ? 'danger' : ''}"><div class="kpi-title">Net Business Profit</div><div class="kpi-val">${this.money(net)}</div><div class="kpi-sub">${net >= 0 ? 'Profitable' : 'Loss'}</div></div>
+              </div>
             </div>
           `;
         }
 
-        else if (this.view === 'settings') {
+        // Feature 2 & 5: Role-Based User Creation & Password Reset (Synced to Google Sheet 'users' tab)
+        else if (this.view === 'users') {
+          const visibleUsers = isSuper
+            ? this.state.users
+            : this.state.users.filter((u) => u.role === 'Laboratory Technician');
+
           box.innerHTML = `
-            <div class="card" style="max-width:640px;">
-              <h3 style="margin-bottom:0.85rem;color:var(--navy);">Google Sheets Connection</h3>
+            <div class="card">
+              <div class="btn-row" style="justify-content:space-between;margin-bottom:0.85rem;">
+                <div>
+                  <strong>${isSuper ? 'All System Users & Credentials' : 'Laboratory Technicians'}</strong><br/>
+                  <small style="color:var(--muted);">${isSuper ? 'Super Admin can manage Super Admins, Owners, and Lab Technicians.' : 'Owner can create Laboratory Technicians and reset their passwords.'}</small>
+                </div>
+                <button class="btn btn-teal" onclick="LIMS.openUserModal()">+ Create ${isSuper ? 'User' : 'Lab Technician'}</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Full Name</th><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    ${visibleUsers.map((u) => `
+                      <tr>
+                        <td><strong>${this.esc(u.name)}</strong></td>
+                        <td><code>${this.esc(u.username)}</code></td>
+                        <td><span class="pill pill-navy">${this.esc(u.role)}</span></td>
+                        <td><span class="pill ${u.active !== false ? 'pill-ok' : 'pill-bad'}">${u.active !== false ? 'Active' : 'Suspended'}</span></td>
+                        <td>
+                          <div class="btn-row">
+                            <button class="btn btn-sm btn-primary" onclick="LIMS.openResetPasswordModal('${u.id}')">🔑 Reset Password</button>
+                            ${u.id !== this.user.id ? `<button class="btn btn-sm btn-outline" onclick="LIMS.toggleUserActive('${u.id}')">${u.active !== false ? 'Suspend' : 'Activate'}</button>` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('') || '<tr><td colspan="5">No users found.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        // Feature 6: Super Admin Only Settings & One-Click Database Reset
+        else if (this.view === 'settings') {
+          if (!isSuper) return this.go('dashboard');
+          box.innerHTML = `
+            <div class="card" style="max-width:680px;">
+              <h3 style="margin-bottom:0.85rem;color:var(--navy);">Google Sheets Connection (Super Admin Only)</h3>
               <div class="fg">
                 <label>Google Apps Script Web App URL (<code>.../exec</code>)</label>
                 <input type="url" id="cfgUrl" value="${this.esc(this.state.webAppUrl)}" />
               </div>
               <button class="btn btn-teal" onclick="LIMS.saveSettings()">Save & Sync Now</button>
+            </div>
+
+            <div class="card" style="max-width:680px;border-color:#FECACA;background:#FEF2F2;">
+              <h3 style="color:#991B1B;margin-bottom:0.4rem;">⚠️ Super Admin Database Reset</h3>
+              <p style="font-size:0.86rem;color:#7F1D1D;margin-bottom:0.85rem;">
+                Clears all test patients, orders, stock movements, expenses, and appointments from both Google Sheets and this browser. Staff user accounts and test catalogue are preserved.
+              </p>
+              <button class="btn btn-danger" onclick="LIMS.resetDatabase()">🗑️ One-Click Reset Database</button>
             </div>
           `;
         }
@@ -928,6 +1055,156 @@
         document.getElementById('modalBg').classList.add('hidden');
       },
 
+      // Feature 2: Create User Modal (Role restricted for Owner)
+      openUserModal() {
+        const isSuper = this.user.role === 'Super Admin';
+        this.openModal(`
+          <div class="modal-top"><h3>Create ${isSuper ? 'Staff Account' : 'Laboratory Technician'}</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.saveUser(event)">
+            <div class="fg"><label>Full Name *</label><input id="uName" required /></div>
+            <div class="grid-2">
+              <div class="fg"><label>Username *</label><input id="uUser" required /></div>
+              <div class="fg"><label>Password *</label><input type="text" id="uPass" required /></div>
+            </div>
+            <div class="fg">
+              <label>Role *</label>
+              <select id="uRole">
+                ${isSuper
+                  ? `<option value="Laboratory Technician">Laboratory Technician</option><option value="Owner">Owner</option><option value="Super Admin">Super Admin</option>`
+                  : `<option value="Laboratory Technician">Laboratory Technician</option>`}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-teal btn-block">Create Account & Sync to Sheet</button>
+          </form>
+        `);
+      },
+
+      saveUser(e) {
+        e.preventDefault();
+        const isSuper = this.user.role === 'Super Admin';
+        const role = isSuper ? document.getElementById('uRole').value : 'Laboratory Technician';
+        const username = document.getElementById('uUser').value.trim();
+        if (this.state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+          return this.toast('Username already exists.', true);
+        }
+        const now = new Date().toISOString();
+        this.state.users.push({
+          id: 'USR-' + Date.now().toString().slice(-5),
+          name: document.getElementById('uName').value.trim(),
+          username,
+          password: document.getElementById('uPass').value.trim(),
+          role,
+          active: true,
+          updatedAt: now
+        });
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast('User created and saved to Google Sheets.');
+        this.render();
+      },
+
+      openResetPasswordModal(userId) {
+        const target = this.state.users.find((u) => u.id === userId);
+        if (!target) return;
+        if (this.user.role !== 'Super Admin' && target.role !== 'Laboratory Technician') {
+          return this.toast('Owners can only reset Laboratory Technician passwords.', true);
+        }
+        this.openModal(`
+          <div class="modal-top"><h3>Reset Password — ${this.esc(target.name)}</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <form onsubmit="LIMS.savePasswordReset(event, '${target.id}')">
+            <div class="fg"><label>New Password *</label><input type="text" id="newPassVal" required /></div>
+            <button type="submit" class="btn btn-primary btn-block">Update Password</button>
+          </form>
+        `);
+      },
+
+      savePasswordReset(e, userId) {
+        e.preventDefault();
+        const target = this.state.users.find((u) => u.id === userId);
+        if (!target) return;
+        target.password = document.getElementById('newPassVal').value.trim();
+        target.updatedAt = new Date().toISOString();
+        this.saveLocal();
+        this.syncNow(true);
+        this.closeModal();
+        this.toast(`Password reset for ${target.username}.`);
+        this.render();
+      },
+
+      toggleUserActive(userId) {
+        const target = this.state.users.find((u) => u.id === userId);
+        if (!target) return;
+        if (this.user.role !== 'Super Admin' && target.role !== 'Laboratory Technician') return;
+        target.active = target.active === false;
+        target.updatedAt = new Date().toISOString();
+        this.saveLocal();
+        this.syncNow(true);
+        this.render();
+      },
+
+      // Feature 6: Super Admin Database Reset
+      async resetDatabase() {
+        if (this.user.role !== 'Super Admin') return;
+        if (!confirm('Are you sure you want to permanently clear all patients, orders, stock, expenses, and bookings?')) return;
+
+        this.state.patients = [];
+        this.state.orders = [];
+        this.state.inventory = [];
+        this.state.expenses = [];
+        this.state.bookings = [];
+        this.state.audit_logs = [];
+        this.saveLocal();
+
+        if (this.state.webAppUrl && navigator.onLine) {
+          try {
+            await fetch(this.state.webAppUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'RESET_DATABASE' })
+            });
+          } catch (e) {}
+        }
+        this.toast('Database reset completed.');
+        this.render();
+      },
+
+      // Feature 8: Convert Booking into Registered Patient & Order
+      attendBooking(bookingId) {
+        const b = (this.state.bookings || []).find((x) => x.id === bookingId);
+        if (!b) return;
+        const now = new Date().toISOString();
+        const phone = this.normalizePhone(b.customerPhone);
+
+        let pt = this.state.patients.find((p) => this.normalizePhone(p.phone) === phone);
+        if (!pt) {
+          pt = {
+            id: 'PT-' + Date.now().toString().slice(-5),
+            fullName: b.customerName,
+            age: Number(b.age || 30),
+            sex: b.sex || 'Female',
+            phone,
+            address: b.address || '',
+            createdAt: now,
+            updatedAt: now
+          };
+          this.state.patients.push(pt);
+        }
+
+        b.status = 'Attended';
+        b.updatedAt = now;
+        this.saveLocal();
+        this.syncNow(true);
+        this.toast(`Customer ${pt.fullName} ready — select tests to complete order.`);
+        this.go('orders');
+        setTimeout(() => {
+          const sel = document.getElementById('ordPtId');
+          if (sel) sel.value = pt.id;
+          const notes = document.getElementById('ordNotes');
+          if (notes && b.notes) notes.value = b.notes;
+        }, 60);
+      },
+
       openPatientModal() {
         this.openModal(`
           <div class="modal-top"><h3>Register New Patient</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
@@ -937,7 +1214,7 @@
               <div class="fg"><label>Age *</label><input type="number" id="pAge" required /></div>
               <div class="fg"><label>Sex *</label><select id="pSex"><option>Female</option><option>Male</option></select></div>
             </div>
-            <div class="fg"><label>Mobile Phone (e.g. 255767679553 or 0767679553) *</label><input type="tel" id="pPhone" required /></div>
+            <div class="fg"><label>Mobile Phone *</label><input type="tel" id="pPhone" required /></div>
             <div class="fg"><label>Address</label><input id="pAddr" /></div>
             <button type="submit" class="btn btn-teal btn-block">Save Patient</button>
           </form>
@@ -1187,41 +1464,103 @@
         this.render();
       },
 
+      // Feature 1: Bi-directional Stock Code <-> Item Name Auto-Fetch
       openStockModal() {
+        const codesList = this.state.inventory.map((i) => `<option value="${this.esc(i.code)}">${this.esc(i.name)}</option>`).join('');
+        const namesList = this.state.inventory.map((i) => `<option value="${this.esc(i.name)}">${this.esc(i.code)}</option>`).join('');
         this.openModal(`
-          <div class="modal-top"><h3>Add Inventory Item</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <div class="modal-top"><h3>Add / Restock Inventory Item</h3><button class="btn btn-sm btn-outline" onclick="LIMS.closeModal()">✕</button></div>
+          <p id="stMatchHint" style="font-size:0.8rem;color:var(--teal);margin-bottom:0.65rem;">Type a Stock Code or Item Name to auto-fetch existing item details.</p>
           <form onsubmit="LIMS.saveStock(event)">
             <div class="grid-2">
-              <div class="fg"><label>Code *</label><input id="stCode" required /></div>
-              <div class="fg"><label>Quantity *</label><input type="number" id="stQty" required /></div>
+              <div class="fg">
+                <label>Stock Code *</label>
+                <input id="stCode" list="dlStockCodes" oninput="LIMS.autoFillStock('code')" required />
+                <datalist id="dlStockCodes">${codesList}</datalist>
+              </div>
+              <div class="fg">
+                <label>Quantity to Add / Set *</label>
+                <input type="number" id="stQty" required />
+              </div>
             </div>
-            <div class="fg"><label>Item Name *</label><input id="stName" required /></div>
+            <div class="fg">
+              <label>Item Name *</label>
+              <input id="stName" list="dlStockNames" oninput="LIMS.autoFillStock('name')" required />
+              <datalist id="dlStockNames">${namesList}</datalist>
+            </div>
             <div class="grid-2">
               <div class="fg"><label>Reorder Level *</label><input type="number" id="stMin" value="15" required /></div>
               <div class="fg"><label>Unit *</label><input id="stUnit" value="Tests" required /></div>
             </div>
             <div class="fg"><label>Expiry Date</label><input type="date" id="stExp" /></div>
-            <button type="submit" class="btn btn-teal btn-block">Save Stock</button>
+            <button type="submit" class="btn btn-teal btn-block">Save / Update Stock</button>
           </form>
         `);
       },
 
+      autoFillStock(source) {
+        const codeEl = document.getElementById('stCode');
+        const nameEl = document.getElementById('stName');
+        const hintEl = document.getElementById('stMatchHint');
+        let match = null;
+
+        if (source === 'code') {
+          const val = codeEl.value.trim().toLowerCase();
+          if (val) match = this.state.inventory.find((i) => i.code.toLowerCase() === val);
+          if (match) nameEl.value = match.name;
+        } else {
+          const val = nameEl.value.trim().toLowerCase();
+          if (val) match = this.state.inventory.find((i) => i.name.toLowerCase() === val);
+          if (match) codeEl.value = match.code;
+        }
+
+        if (match) {
+          document.getElementById('stMin').value = match.reorder;
+          document.getElementById('stUnit').value = match.unit;
+          if (match.expiry) document.getElementById('stExp').value = match.expiry;
+          hintEl.textContent = `✓ Matched existing item (${match.code} — Current stock: ${match.qty} ${match.unit}). Entered quantity will be added.`;
+        } else {
+          hintEl.textContent = 'New item — will be added to inventory.';
+        }
+      },
+
       saveStock(e) {
         e.preventDefault();
-        this.state.inventory.push({
-          id: 'INV-' + Date.now().toString().slice(-4),
-          code: document.getElementById('stCode').value.trim().toUpperCase(),
-          name: document.getElementById('stName').value.trim(),
-          qty: Number(document.getElementById('stQty').value),
-          reorder: Number(document.getElementById('stMin').value),
-          unit: document.getElementById('stUnit').value.trim(),
-          expiry: document.getElementById('stExp').value,
-          updatedAt: new Date().toISOString()
-        });
+        const code = document.getElementById('stCode').value.trim().toUpperCase();
+        const name = document.getElementById('stName').value.trim();
+        const addQty = Number(document.getElementById('stQty').value);
+        const reorder = Number(document.getElementById('stMin').value);
+        const unit = document.getElementById('stUnit').value.trim();
+        const expiry = document.getElementById('stExp').value;
+        const now = new Date().toISOString();
+
+        const existing = this.state.inventory.find((i) => i.code.toUpperCase() === code || i.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          existing.code = code;
+          existing.name = name;
+          existing.qty = Number(existing.qty || 0) + addQty;
+          existing.reorder = reorder;
+          existing.unit = unit;
+          if (expiry) existing.expiry = expiry;
+          existing.updatedAt = now;
+          this.toast(`Restocked ${existing.name} (New total: ${existing.qty} ${unit}).`);
+        } else {
+          this.state.inventory.push({
+            id: 'INV-' + Date.now().toString().slice(-4),
+            code,
+            name,
+            qty: addQty,
+            reorder,
+            unit,
+            expiry,
+            updatedAt: now
+          });
+          this.toast('New stock item added.');
+        }
+
         this.saveLocal();
         this.syncNow(true);
         this.closeModal();
-        this.toast('Stock saved.');
         this.render();
       },
 
@@ -1275,6 +1614,46 @@
         };
         window.addEventListener('afterprint', done);
         setTimeout(() => window.print(), 60);
+      },
+
+      // Feature 3: Printable / Downloadable Financial Progress Report PDF
+      printFinancialReportPdf() {
+        const fromVal = document.getElementById('finFrom')?.value || 'All Time';
+        const toVal = document.getElementById('finTo')?.value || 'Present';
+        const orders = this.state.orders.filter((o) => {
+          const d = (o.createdAt || '').slice(0, 10);
+          if (fromVal !== 'All Time' && d < fromVal) return false;
+          if (toVal !== 'Present' && d > toVal) return false;
+          return true;
+        });
+        const expenses = this.state.expenses.filter((e) => {
+          if (fromVal !== 'All Time' && e.date < fromVal) return false;
+          if (toVal !== 'Present' && e.date > toVal) return false;
+          return true;
+        });
+
+        const billed = orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+        const collected = orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0);
+        const spent = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const net = collected - spent;
+
+        this.runPrint('print-a4', `
+          <h2 style="color:#0A2540;border-bottom:2px solid #0A2540;padding-bottom:6px;">${this.state.labName} — FINANCIAL PROGRESS REPORT</h2>
+          <p style="margin:8px 0;font-size:12px;"><b>Period:</b> ${fromVal} to ${toVal} | <b>Generated By:</b> ${this.esc(this.user.name)} (${this.esc(this.user.role)})</p>
+          <table style="width:100%;border-collapse:collapse;margin:12px 0;">
+            <tr style="background:#0A2540;color:#fff;"><th style="padding:8px;border:1px solid #000;">Metric</th><th style="padding:8px;border:1px solid #000;">Amount</th></tr>
+            <tr><td style="padding:8px;border:1px solid #000;">Total Billed (${orders.length} Orders)</td><td style="padding:8px;border:1px solid #000;"><b>${this.money(billed)}</b></td></tr>
+            <tr><td style="padding:8px;border:1px solid #000;">Total Revenue Collected</td><td style="padding:8px;border:1px solid #000;"><b>${this.money(collected)}</b></td></tr>
+            <tr><td style="padding:8px;border:1px solid #000;">Outstanding Unpaid Balance</td><td style="padding:8px;border:1px solid #000;">${this.money(Math.max(0, billed - collected))}</td></tr>
+            <tr><td style="padding:8px;border:1px solid #000;">Total Operating Expenses (${expenses.length} Items)</td><td style="padding:8px;border:1px solid #000;"><b>${this.money(spent)}</b></td></tr>
+            <tr style="background:#F1F5F9;"><td style="padding:8px;border:1px solid #000;"><b>NET PROFIT / SURPLUS</b></td><td style="padding:8px;border:1px solid #000;"><b>${this.money(net)}</b></td></tr>
+          </table>
+          <h4 style="margin:14px 0 6px;color:#0A2540;">Expense Breakdown</h4>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <tr style="background:#E2E8F0;"><th style="padding:6px;border:1px solid #000;">Date</th><th style="padding:6px;border:1px solid #000;">Category</th><th style="padding:6px;border:1px solid #000;">Description</th><th style="padding:6px;border:1px solid #000;">Amount</th></tr>
+            ${expenses.map((ex) => `<tr><td style="padding:6px;border:1px solid #000;">${ex.date}</td><td style="padding:6px;border:1px solid #000;">${this.esc(ex.category)}</td><td style="padding:6px;border:1px solid #000;">${this.esc(ex.description)}</td><td style="padding:6px;border:1px solid #000;">${this.money(ex.amount)}</td></tr>`).join('') || '<tr><td colspan="4" style="padding:6px;border:1px solid #000;">No expenses in selected period.</td></tr>'}
+          </table>
+        `);
       },
 
       printA4(orderId) {
